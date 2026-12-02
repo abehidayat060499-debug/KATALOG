@@ -32,6 +32,50 @@
       letter-spacing: 0 !important;
     }
 
+    /* Kotak Foto Produk Anti-Crop (Tampil Utuh 100%) */
+    .story-img-wrap {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .story-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .a4-img-wrap {
+      width: 100%;
+      height: 105px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .a4-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
     /* Badge & Pill khusus agar rata tengah vertikal saat di-render html2canvas */
     .badge-pill {
       display: inline-flex;
@@ -296,8 +340,8 @@
               <input type="text" id="f_nama" required placeholder="Contoh: Beras SPHP Bulog 5kg" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori *</label>
-              <input type="text" id="f_kategori" required list="kategoriSuggestions" placeholder="Contoh: Sembako Subsidi" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori / Supplier (Internal Filter) *</label>
+              <input type="text" id="f_kategori" required list="kategoriSuggestions" placeholder="Contoh: Sembako Subsidi / Gonusa / ID Food" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
               <datalist id="kategoriSuggestions">
                 <option value="Sembako Subsidi">
                 <option value="Pupuk Subsidi">
@@ -436,14 +480,7 @@
     document.getElementById("loadingBox").classList.remove("hidden");
 
     try {
-      const res = await fetch(`${WEB_APP_URL}?action=GET_KATALOG&t=${Date.now()}`);
-      const json = await res.json();
-      if (json.status === "success") {
-        const seenIds = new Set();
-        allProducts = (json.data || []).map((item, idx) => {
-          let uid = String(item.id || "").trim();
-          if (!uid || seenIds.has(uid)) {
-            uid = `PRD-ROW-${idx + 1}`;
+      const res = await fetch(`${WEB_APP_URL}?action=GET_KATALOG&t=${Date.now()}`); const json = await res.json(); if (json.status === "success") { const seenIds = new Set(); allProducts = (json.data \vert{}\vert{} []).map((item, idx) => { let uid = String(item.id \vert{}\vert{} "").trim(); if (!uid \vert{}\vert{} seenIds.has(uid)) { uid = `PRD-ROW-${idx + 1}`;
           }
           seenIds.add(uid);
           return {
@@ -493,7 +530,7 @@
     renderAdminTable();
   }
 
-  // 1. RENDER STORY WA (5 ITEM PER SLIDE) - PENULISAN & BADGE ANTI-TERPOTONG HTML2CANVAS
+  // 1. RENDER STORY WA (5 ITEM PER SLIDE) - TANPA LABEL KATEGORI REGULER (GONUSA/ID FOOD), SUBSIDI TETAP TAMPIL
   function renderStorySlides(items) {
     const container = document.getElementById("storyContainer");
     if (items.length === 0) {
@@ -514,25 +551,27 @@
         const isHabis = item.status_stok === "HABIS";
         const imgSrc = item.foto || getPlaceholderSvg(isSub);
 
+        const hasBadges = isSub || item.status_stok === 'TERBATAS' || isHabis;
+
         return `
           <div class="bg-white rounded-xl p-2.5 shadow-sm border ${isSub ? 'border-amber-400' : 'border-slate-200'} flex gap-2.5 items-center relative ${isHabis ? 'opacity-65' : ''}">
-            <img src="${imgSrc}" crossorigin="anonymous" onerror="handleImgError(this, ${isSub})" class="w-14 h-14 rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200" alt="${escapeHtml(item.nama_produk)}">
+            <div class="story-img-wrap">
+              <img src="${imgSrc}" crossorigin="anonymous" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
+            </div>
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                ${isSub
-                  ? `<span class="badge-pill bg-amber-400 text-emerald-950 text-[9px] font-extrabold">SUBSIDI</span>`
-                  : `<span class="badge-pill bg-emerald-100 text-emerald-800 text-[9px] font-bold">${escapeHtml(item.kategori)}</span>`
-                }
-                ${item.status_stok === 'TERBATAS' ? `<span class="badge-pill bg-orange-100 text-orange-700 text-[9px] font-bold">STOK TERBATAS</span>` : ''}
-                ${isHabis ? `<span class="badge-pill bg-red-600 text-white text-[9px] font-bold">HABIS</span>` : ''}
-              </div>
+              ${hasBadges ? `
+                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                  ${isSub ? `<span class="badge-pill bg-amber-400 text-emerald-950 text-[9px] font-extrabold">SUBSIDI</span>` : ''}
+                  ${item.status_stok === 'TERBATAS' ? `<span class="badge-pill bg-orange-100 text-orange-700 text-[9px] font-bold">STOK TERBATAS</span>` : ''}
+                  ${isHabis ? `<span class="badge-pill bg-red-600 text-white text-[9px] font-bold">HABIS</span>` : ''}
+                </div>
+              ` : ''}
 
               <div class="product-title-story">${escapeHtml(item.nama_produk)}</div>
 
               <div class="flex items-baseline gap-1.5 mt-1">
                 <span class="font-extrabold text-emerald-800 text-sm leading-normal">${formatRupiah(item.harga_jual)}</span>
-                <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>
-                ${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
+                <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
               </div>
 
               ${isSub && item.syarat_penebusan ? `
@@ -571,7 +610,7 @@
             </div>
           </div>
 
-          <button onclick="downloadStoryPng('${slideId}', ${idx + 1}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print">
+          <button onclick="downloadStoryPng('${slideId}',${idx + 1}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print">
             ⬇ Download Gambar Slide ${idx + 1} (PNG)
           </button>
         </div>
@@ -579,7 +618,7 @@
     }).join("");
   }
 
-  // 2. RENDER PAMFLET A4
+  // 2. RENDER PAMFLET A4 - TANPA LABEL KATEGORI REGULER, BARANG SUBSIDI TETAP MUNCUL
   function renderA4Grid(items) {
     const grid = document.getElementById("a4Grid");
     const hasSubsidi = items.some(i => i.jenis_barang === "SUBSIDI");
@@ -594,10 +633,14 @@
         <div class="a4-card border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-xl p-2.5 flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}">
           <div>
             <div class="relative mb-2">
-              <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" class="w-full h-24 object-cover rounded-lg bg-slate-100 border border-slate-100" alt="${escapeHtml(item.nama_produk)}">
-              <span class="absolute top-1.5 left-1.5 ${isSub ? 'bg-amber-400 text-emerald-950' : 'bg-emerald-800 text-white'} text-[8px] font-extrabold px-2 py-0.5 rounded leading-tight">
-                ${isSub ? 'BARANG SUBSIDI' : escapeHtml(item.kategori)}
-              </span>
+              <div class="a4-img-wrap">
+                <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
+              </div>
+              ${isSub ? `
+                <span class="absolute top-1.5 left-1.5 bg-amber-400 text-emerald-950 text-[8px] font-extrabold px-2 py-0.5 rounded leading-tight shadow-xs">
+                  BARANG SUBSIDI
+                </span>
+              ` : ''}
               ${isHabis ? `<span class="absolute inset-0 bg-slate-900/50 text-white font-extrabold text-xs flex items-center justify-center rounded-lg">STOK HABIS</span>` : ''}
             </div>
             <h4 class="font-bold text-slate-900 text-xs leading-snug break-words">${escapeHtml(item.nama_produk)}</h4>
@@ -623,7 +666,7 @@
     }).join("");
   }
 
-  // 3. RENDER TEKS BROADCAST WA
+  // 3. RENDER TEKS BROADCAST WA - TANPA MENAMPILKAN NAMA KATEGORI REGULER (GONUSA/ID FOOD), SUBSIDI TETAP TAMPIL
   function renderBroadcastText(items) {
     const subsidi = items.filter(i => i.jenis_barang === "SUBSIDI");
     const reguler = items.filter(i => i.jenis_barang !== "SUBSIDI");
@@ -638,260 +681,15 @@
       text += "*📦 KOMODITAS BERSUBSIDI (WAJIB SYARAT)*\n";
       subsidi.forEach((item, i) => {
         const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(TERBATAS)*" : "");
-        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
-        text += `   Harga: *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
-        if (item.syarat_penebusan) {
-          text += `   _Syarat: ${item.syarat_penebusan}_\n`;
+        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`; text += `   Harga: *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`; if (item.syarat_penebusan) { text += `   _Syarat: ${item.syarat_penebusan}_\n`;
         }
       });
       text += "\n";
     }
 
     if (reguler.length > 0) {
-      text += "*🛒 SEMBAKO & KEBUTUHAN HARIAN*\n";
+      text += "*🛒 DAFTAR PRODUK & KEBUTUHAN HARIAN*\n";
       reguler.forEach((item, i) => {
-        const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : "";
-        const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : "";
-        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
-        text += `   Harga:${coret} *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
-      });
-      text += "\n";
-    }
-
-    text += "------------------------------------\n";
-    text += "Silakan datang langsung ke gerai selama persediaan masih ada. Terima kasih! 🙏";
-
-    document.getElementById("waTextBox").value = text;
-  }
-
-  function copyBroadcastText() {
-    const box = document.getElementById("waTextBox");
-    box.select();
-    document.execCommand("copy");
-    alert("Teks broadcast WhatsApp berhasil disalin! Silakan tempel (Paste) ke grup WA.");
-  }
-
-  // DOWNLOAD PNG STORY WA LANGSUNG DI BROWSER
-  async function downloadStoryPng(slideId, pageNum, btnEl) {
-    const el = document.getElementById(slideId);
-    const originalText = btnEl.innerHTML;
-    btnEl.disabled = true;
-    btnEl.innerHTML = "Memproses Gambar...";
-
-    try {
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
-
-      const canvas = await html2canvas(el, {
-        scale: 3,
-        useCORS: true,
-        allowTaint: false,
-        backgroundColor: "#f8fafc",
-        scrollX: 0,
-        scrollY: -window.scrollY
-      });
-      const link = document.createElement("a");
-      link.download = `Katalog-KDKMP-Selagedang-Slide${pageNum}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    } catch (err) {
-      alert("Gagal mengunduh gambar PNG: " + err.message);
-    } finally {
-      btnEl.disabled = false;
-      btnEl.innerHTML = originalText;
-    }
-  }
-
-  // TAB SWITCHER
-  function switchTab(tab) {
-    ["story", "a4", "wa"].forEach(t => {
-      document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-      const btn = document.getElementById(`tab-${t}`);
-      if (t === tab) {
-        btn.className = "flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition";
-      } else {
-        btn.className = "flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition";
-      }
-    });
-  }
-
-  // ADMIN PANEL LOGIC
-  function openAdminModal() {
-    const modal = document.getElementById("adminModal");
-    modal.classList.remove("hidden");
-    modal.classList.add("flex");
-    if (verifiedPin) {
-      document.getElementById("pinSection").classList.add("hidden");
-      document.getElementById("adminPanelContent").classList.remove("hidden");
-      renderAdminTable();
-    }
-  }
-
-  function closeAdminModal() {
-    const modal = document.getElementById("adminModal");
-    modal.classList.add("hidden");
-    modal.classList.remove("flex");
-  }
-
-  async function verifyAdminPin() {
-    const pin = document.getElementById("adminPinInput").value.trim();
-    if (!pin) return alert("Masukkan PIN terlebih dahulu!");
-
-    const btn = document.getElementById("btnVerifyPin");
-    btn.disabled = true;
-    btn.textContent = "Memeriksa PIN...";
-
-    try {
-      const res = await fetch(WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "VERIFY_PIN", pin })
-      });
-      const json = await res.json();
-      if (json.status === "success") {
-        verifiedPin = pin;
-        document.getElementById("pinSection").classList.add("hidden");
-        document.getElementById("adminPanelContent").classList.remove("hidden");
-        renderAdminTable();
-      } else {
-        alert(json.message);
-      }
-    } catch (err) {
-      alert("Gagal memverifikasi PIN: " + err.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Masuk Panel Admin";
-    }
-  }
-
-  function toggleSyaratField() {
-    const jenis = document.getElementById("f_jenis").value;
-    document.getElementById("syaratWrapper").classList.toggle("hidden", jenis !== "SUBSIDI");
-  }
-
-  async function submitProduk(e) {
-    e.preventDefault();
-    const btn = document.getElementById("btnSaveProduk");
-    btn.disabled = true;
-    btn.textContent = "Menyimpan...";
-
-    try {
-      const rawUrl = document.getElementById("f_foto_url").value.trim();
-      const normalizedFotoUrl = normalizeDriveUrlClient(rawUrl);
-
-      const produk = {
-        id: document.getElementById("f_id").value,
-        nama_produk: document.getElementById("f_nama").value.trim(),
-        kategori: document.getElementById("f_kategori").value.trim(),
-        jenis_barang: document.getElementById("f_jenis").value,
-        harga_jual: Number(document.getElementById("f_harga_jual").value) || 0,
-        harga_normal: Number(document.getElementById("f_harga_normal").value) || 0,
-        satuan: document.getElementById("f_satuan").value.trim() || "/pcs",
-        syarat_penebusan: document.getElementById("f_jenis").value === "SUBSIDI" ? document.getElementById("f_syarat").value.trim() : "",
-        status_stok: document.getElementById("f_stok").value,
-        tampilkan: document.getElementById("f_tampilkan").value,
-        foto: normalizedFotoUrl
-      };
-
-      const res = await fetch(WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "SAVE_PRODUK", pin: verifiedPin, produk })
-      });
-      const json = await res.json();
-      if (json.status === "success") {
-        alert(json.message);
-        resetFormProduk();
-        await loadData();
-      } else {
-        alert("Gagal menyimpan: " + json.message);
-      }
-    } catch (err) {
-      alert("Error saat menyimpan: " + err.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "💾 Simpan ke Google Sheets";
-    }
-  }
-
-  function editProdukByIndex(idx) {
-    const item = allProducts[idx];
-    if (!item) return;
-
-    document.getElementById("f_id").value = item.id || "";
-    document.getElementById("f_nama").value = item.nama_produk || "";
-    document.getElementById("f_kategori").value = item.kategori || "";
-    document.getElementById("f_jenis").value = item.jenis_barang || "REGULER";
-    document.getElementById("f_harga_jual").value = item.harga_jual || "";
-    document.getElementById("f_harga_normal").value = item.harga_normal || "";
-    document.getElementById("f_satuan").value = item.satuan || "/pcs";
-    document.getElementById("f_syarat").value = item.syarat_penebusan || "";
-    document.getElementById("f_stok").value = item.status_stok || "TERSEDIA";
-    document.getElementById("f_tampilkan").value = item.tampilkan || "YA";
-    document.getElementById("f_foto_url").value = item.foto || "";
-
-    document.getElementById("editModeName").textContent = item.nama_produk;
-    document.getElementById("editModeIndicator").classList.remove("hidden");
-    toggleSyaratField();
-
-    document.getElementById("produkForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-
-  function resetFormProduk() {
-    document.getElementById("produkForm").reset();
-    document.getElementById("f_id").value = "";
-    document.getElementById("f_foto_url").value = "";
-    document.getElementById("editModeIndicator").classList.add("hidden");
-    toggleSyaratField();
-  }
-
-  async function deleteProdukByIndex(idx) {
-    const item = allProducts[idx];
-    if (!item) return;
-    if (!confirm(`Hapus produk "${item.nama_produk}" dari katalog?`)) return;
-
-    try {
-      const res = await fetch(WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "DELETE_PRODUK", pin: verifiedPin, id: item.id })
-      });
-      const json = await res.json();
-      if (json.status === "success") {
-        resetFormProduk();
-        await loadData();
-      } else {
-        alert(json.message);
-      }
-    } catch (err) {
-      alert("Gagal menghapus: " + err.message);
-    }
-  }
-
-  function renderAdminTable() {
-    const tbody = document.getElementById("adminTableBody");
-    tbody.innerHTML = allProducts.map((item, idx) => `
-      <tr>
-        <td class="p-2.5">
-          <div class="font-bold text-slate-800">${escapeHtml(item.nama_produk)}</div>
-          <div class="text-[10px] text-slate-500">${escapeHtml(item.kategori)} • ${escapeHtml(item.jenis_barang)} • <span class="font-mono">${escapeHtml(item.id)}</span></div>
-        </td>
-        <td class="p-2.5 font-semibold text-emerald-800">${formatRupiah(item.harga_jual)}</td>
-        <td class="p-2.5">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.status_stok === 'HABIS' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">
-            ${escapeHtml(item.status_stok)}
-          </span>
-        </td>
-        <td class="p-2.5 text-right space-x-2">
-          <button type="button" onclick="editProdukByIndex(${idx})" class="text-blue-600 hover:underline font-bold">Edit</button>
-          <button type="button" onclick="deleteProdukByIndex(${idx})" class="text-red-600 hover:underline font-bold">Hapus</button>
-        </td>
-      </tr>
-    `).join("");
-  }
-
-  loadData();
-</script>
-</body>
-</html>
+        const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(TERBATAS)*" : "");
+        const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : ""; text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
+        text += `   Harga:${coret} *${formatRupiah(item.harga_jual
