@@ -309,8 +309,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Harga Jual (Rp) *</label>
-              <input type="number" id="f_harga_jual" required placeholder="58000" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Harga Jual (Opsional / -)</label>
+              <input type="text" id="f_harga_jual" placeholder="58000 atau -" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Harga Coret (Opsional)</label>
@@ -333,6 +333,7 @@
               <select id="f_stok" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
                 <option value="TERSEDIA">TERSEDIA</option>
                 <option value="TERBATAS">TERBATAS</option>
+                <option value="BELUM TERSEDIA">BELUM TERSEDIA</option>
                 <option value="HABIS">HABIS</option>
               </select>
             </div>
@@ -386,8 +387,18 @@
   let slideGroups = [];
   let verifiedPin = "";
 
+  function hasValidHarga(val) {
+    if (val === null || val === undefined) return false;
+    const str = String(val).trim();
+    if (!str || str === "-" || str === "0") return false;
+    const num = Number(str.replace(/[^0-9.-]/g, ""));
+    return !isNaN(num) && num > 0;
+  }
+
   function formatRupiah(num) {
-    return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    if (!hasValidHarga(num)) return "-";
+    const cleanNum = Number(String(num).replace(/[^0-9.-]/g, ""));
+    return "Rp " + cleanNum.toLocaleString("id-ID");
   }
 
   function getTodayIndo() {
@@ -506,8 +517,10 @@
       const cardsHtml = group.map(item => {
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
+        const isBelum = item.status_stok === "BELUM TERSEDIA";
+        const validPrice = hasValidHarga(item.harga_jual);
         const imgSrc = item.foto || getPlaceholderSvg(isSub);
-        const hasBadges = isSub || item.status_stok === 'TERBATAS' || isHabis;
+        const hasBadges = isSub || item.status_stok === 'TERBATAS' || isBelum || isHabis;
 
         return `
           <div class="bg-white rounded-xl p-2.5 shadow-sm border ${isSub ? 'border-amber-400' : 'border-slate-200'} flex gap-2.5 items-center relative ${isHabis ? 'opacity-65' : ''}">
@@ -519,6 +532,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap mb-1">
                   ${isSub ? `<span class="badge-pill bg-amber-400 text-emerald-950 text-[9px] font-extrabold">SUBSIDI</span>` : ''}
                   ${item.status_stok === 'TERBATAS' ? `<span class="badge-pill bg-orange-100 text-orange-700 text-[9px] font-bold">STOK TERBATAS</span>` : ''}
+                  ${isBelum ? `<span class="badge-pill bg-sky-100 text-sky-800 text-[9px] font-bold">BELUM TERSEDIA</span>` : ''}
                   ${isHabis ? `<span class="badge-pill bg-red-600 text-white text-[9px] font-bold">HABIS</span>` : ''}
                 </div>
               ` : ''}
@@ -526,9 +540,13 @@
               <div class="product-title-story">${escapeHtml(item.nama_produk)}</div>
 
               <div class="flex items-baseline gap-1.5 mt-1">
-                <span class="font-extrabold text-emerald-800 text-sm leading-normal">${formatRupiah(item.harga_jual)}</span>
-                <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>
-                ${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
+                ${validPrice ? `
+                  <span class="font-extrabold text-emerald-800 text-sm leading-normal">${formatRupiah(item.harga_jual)}</span>
+                  <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>
+                  ${hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual) ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
+                ` : `
+                  <span class="font-bold text-slate-400 text-sm leading-normal">-</span>
+                `}
               </div>
 
               ${isSub && item.syarat_penebusan ? `
@@ -715,6 +733,8 @@
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
         const isTerbatas = item.status_stok === "TERBATAS";
+        const isBelum = item.status_stok === "BELUM TERSEDIA";
+        const validPrice = hasValidHarga(item.harga_jual);
         const cy = startY + i * (cardH + cardGap);
 
         ctx.save();
@@ -788,6 +808,19 @@
           badgeX += bw + 12;
         }
 
+        if (isBelum) {
+          hasBadge = true;
+          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
+          const bText = "BELUM TERSEDIA";
+          const bw = ctx.measureText(bText).width + 28;
+          ctx.fillStyle = "#e0f2fe";
+          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
+          ctx.fill();
+          ctx.fillStyle = "#075985";
+          ctx.fillText(bText, badgeX + 14, curY + 2);
+          badgeX += bw + 12;
+        }
+
         if (isHabis) {
           hasBadge = true;
           ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
@@ -814,31 +847,37 @@
         });
         curY += titleLines.length * 40 + 14;
 
-        const hargaStr = formatRupiah(item.harga_jual);
-        ctx.fillStyle = "#065f46";
-        ctx.font = "800 40px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillText(hargaStr, textX, curY);
-        const hargaW = ctx.measureText(hargaStr).width;
+        if (validPrice) {
+          const hargaStr = formatRupiah(item.harga_jual);
+          ctx.fillStyle = "#065f46";
+          ctx.font = "800 40px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(hargaStr, textX, curY);
+          const hargaW = ctx.measureText(hargaStr).width;
 
-        ctx.fillStyle = "#64748b";
-        ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
-        const satuanStr = " " + (item.satuan || "");
-        ctx.fillText(satuanStr, textX + hargaW + 6, curY + 3);
-        const satuanW = ctx.measureText(satuanStr).width;
+          ctx.fillStyle = "#64748b";
+          ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
+          const satuanStr = " " + (item.satuan || "");
+          ctx.fillText(satuanStr, textX + hargaW + 6, curY + 3);
+          const satuanW = ctx.measureText(satuanStr).width;
 
-        if (item.harga_normal > item.harga_jual) {
-          const coretStr = formatRupiah(item.harga_normal);
+          if (hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual)) {
+            const coretStr = formatRupiah(item.harga_normal);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
+            const cxCoret = textX + hargaW + satuanW + 22;
+            ctx.fillText(coretStr, cxCoret, curY + 3);
+            const cw = ctx.measureText(coretStr).width;
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cxCoret, curY + 3);
+            ctx.lineTo(cxCoret + cw, curY + 3);
+            ctx.stroke();
+          }
+        } else {
           ctx.fillStyle = "#94a3b8";
-          ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
-          const cxCoret = textX + hargaW + satuanW + 22;
-          ctx.fillText(coretStr, cxCoret, curY + 3);
-          const cw = ctx.measureText(coretStr).width;
-          ctx.strokeStyle = "#94a3b8";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(cxCoret, curY + 3);
-          ctx.lineTo(cxCoret + cw, curY + 3);
-          ctx.stroke();
+          ctx.font = "700 36px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText("-", textX, curY);
         }
 
         if (isSub && item.syarat_penebusan) {
@@ -995,6 +1034,8 @@
       const cardsHtml = pageItems.map(item => {
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
+        const isBelum = item.status_stok === "BELUM TERSEDIA";
+        const validPrice = hasValidHarga(item.harga_jual);
         const imgSrc = item.foto || getPlaceholderSvg(isSub);
 
         return `
@@ -1013,10 +1054,14 @@
               </div>
               <h4 class="font-bold text-slate-900 ${cfg.titleClass} break-words">${escapeHtml(item.nama_produk)}</h4>
               <div class="mt-0.5">
-                ${item.harga_normal > item.harga_jual ? `<div class="text-[8px] text-slate-400 line-through leading-none">${formatRupiah(item.harga_normal)}</div>` : ''}
-                <div class="font-extrabold text-emerald-800 ${cfg.priceClass} leading-tight">
-                  ${formatRupiah(item.harga_jual)} <span class="${cfg.satuanClass} font-normal text-slate-500">${escapeHtml(item.satuan)}</span>
-                </div>
+                ${validPrice ? `
+                  ${hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual) ? `<div class="text-[8px] text-slate-400 line-through leading-none">${formatRupiah(item.harga_normal)}</div>` : ''}
+                  <div class="font-extrabold text-emerald-800 ${cfg.priceClass} leading-tight">
+                    ${formatRupiah(item.harga_jual)} <span class="${cfg.satuanClass} font-normal text-slate-500">${escapeHtml(item.satuan)}</span>
+                  </div>
+                ` : `
+                  <div class="font-bold text-slate-400 ${cfg.priceClass} leading-tight">-</div>
+                `}
               </div>
             </div>
 
@@ -1025,7 +1070,7 @@
                 ⚠️ ${escapeHtml(item.syarat_penebusan)}
               </div>
             ` : `
-              <div class="${cfg.metaClass} font-semibold leading-none ${item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700'}">
+              <div class="${cfg.metaClass} font-semibold leading-none ${isBelum ? 'text-sky-700' : (item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700')}">
                 ● ${escapeHtml(item.status_stok)}
               </div>
             `}
@@ -1092,12 +1137,20 @@
     text += "⏰ Buka: Senén–Jumaah (08.00–16.45 WIB)\n";
     text += "------------------------------------\n\n";
 
+    const getWaStokLabel = (st) => {
+      if (st === "HABIS") return " ❌ *(SÉÉP / HABIS)*";
+      if (st === "TERBATAS") return " ⚠️ *(STOK TERBATAS)*";
+      if (st === "BELUM TERSEDIA") return " ⏳ *(TEU ACAN SAYOGI / BELUM TERSEDIA)*";
+      return "";
+    };
+
     if (subsidi.length > 0) {
       text += "*📦 KOMODITAS BERSUBSIDI (WAJIB SYARAT)*\n";
       subsidi.forEach((item, i) => {
-        const stokLabel = item.status_stok === "HABIS" ? " ❌ *(SÉÉP / HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(STOK TERBATAS)*" : "");
+        const stokLabel = getWaStokLabel(item.status_stok);
+        const hargaLine = hasValidHarga(item.harga_jual) ? `*${formatRupiah(item.harga_jual)}* ${item.satuan}` : `-`;
         text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
-        text += `   Pangaos: *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
+        text += `   Pangaos: ${hargaLine}\n`;
         if (item.syarat_penebusan) {
           text += `   _Syarat: ${item.syarat_penebusan}_\n`;
         }
@@ -1108,10 +1161,11 @@
     if (reguler.length > 0) {
       text += "*🛒 DAFTAR PRODUK & KABUTUHAN SADIDINTEN*\n";
       reguler.forEach((item, i) => {
-        const stokLabel = item.status_stok === "HABIS" ? " ❌ *(SÉÉP / HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(STOK TERBATAS)*" : "");
-        const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : "";
+        const stokLabel = getWaStokLabel(item.status_stok);
+        const coret = (hasValidHarga(item.harga_jual) && hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual)) ? ` ~${formatRupiah(item.harga_normal)}~` : "";
+        const hargaLine = hasValidHarga(item.harga_jual) ? `${coret} *${formatRupiah(item.harga_jual)}* ${item.satuan}` : ` -`;
         text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
-        text += `   Pangaos:${coret} *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
+        text += `   Pangaos:${hargaLine}\n`;
       });
       text += "\n";
     }
@@ -1214,8 +1268,8 @@
         nama_produk: document.getElementById("f_nama").value.trim(),
         kategori: document.getElementById("f_kategori").value.trim(),
         jenis_barang: document.getElementById("f_jenis").value,
-        harga_jual: Number(document.getElementById("f_harga_jual").value) || 0,
-        harga_normal: Number(document.getElementById("f_harga_normal").value) || 0,
+        harga_jual: hasValidHarga(document.getElementById("f_harga_jual").value) ? Number(String(document.getElementById("f_harga_jual").value).replace(/[^0-9.-]/g, "")) : "-",
+        harga_normal: hasValidHarga(document.getElementById("f_harga_normal").value) ? Number(String(document.getElementById("f_harga_normal").value).replace(/[^0-9.-]/g, "")) : 0,
         satuan: document.getElementById("f_satuan").value.trim() || "/pcs",
         syarat_penebusan: document.getElementById("f_jenis").value === "SUBSIDI" ? document.getElementById("f_syarat").value.trim() : "",
         status_stok: document.getElementById("f_stok").value,
@@ -1308,7 +1362,7 @@
         </td>
         <td class="p-2.5 font-semibold text-emerald-800">${formatRupiah(item.harga_jual)}</td>
         <td class="p-2.5">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.status_stok === 'HABIS' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.status_stok === 'HABIS' ? 'bg-red-100 text-red-700' : (item.status_stok === 'BELUM TERSEDIA' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800')}">
             ${escapeHtml(item.status_stok)}
           </span>
         </td>
