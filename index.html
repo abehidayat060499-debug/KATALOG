@@ -711,38 +711,114 @@
     document.execCommand("copy");
     alert("Teks broadcast WhatsApp berhasil disalin! Silakan tempel (Paste) ke grup WA.");
   }
+// Konversi gambar eksternal ke DataURL aman agar tidak memblokir html2canvas di HP
+  async function toSafeDataUrl(imgEl, isSubsidi) {
+    const src = imgEl.getAttribute("src") || "";
+    if (!src || src.startsWith("data:")) return src || getPlaceholderSvg(isSubsidi);
 
+    try {
+      const response = await fetch(src, { mode: "cors", cache: "force-cache" });
+      if (!response.ok) throw new Error("Fetch gagal");
+      const blob = await response.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = () => resolve(getPlaceholderSvg(isSubsidi));
+        reader.readAsDataURL(blob);
+      });
+    } catch (e) {
+      return getPlaceholderSvg(isSubsidi);
+    }
+  }
+
+  // DOWNLOAD PNG STORY WA KOMPATIBEL HP (ANTI-CORS & BLOB DOWNLOAD)
   async function downloadStoryPng(slideId, pageNum, btnEl) {
     const el = document.getElementById(slideId);
     const originalText = btnEl.innerHTML;
     btnEl.disabled = true;
     btnEl.innerHTML = "Memproses Gambar...";
 
+    // Simpan src asli gambar untuk dikembalikan setelah render
+    const imgs = Array.from(el.querySelectorAll("img"));
+    const originalSrcs = imgs.map(img => img.getAttribute("src"));
+
     try {
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
 
+      // Ubah sementara semua img menjadi dataURL lokal yang aman dari CORS
+      for (let i = 0; i < imgs.length; i++) {
+        const isSub = imgs[i].closest(".border-amber-400") !== null;
+        const safeSrc = await toSafeDataUrl(imgs[i], isSub);
+        imgs[i].setAttribute("src", safeSrc);
+      }
+
       const canvas = await html2canvas(el, {
-        scale: 3,
+        scale: 2.5,
         useCORS: true,
         allowTaint: false,
         backgroundColor: "#f8fafc",
         scrollX: 0,
         scrollY: -window.scrollY
       });
-      const link = document.createElement("a");
-      link.download = `Katalog-KDKMP-Selagedang-Slide${pageNum}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+
+      const fileName = `Katalog-KDKMP-Selagedang-Slide${pageNum}.png`;
+
+      // Gunakan toBlob agar stabil di Chrome Android & iOS Safari
+      await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error("Gagal membuat file gambar."));
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // Tampilkan modal fallback jika user membuka lewat browser WA/in-app
+          showImagePreviewFallback(blobUrl, fileName);
+          resolve();
+        }, "image/png");
+      });
     } catch (err) {
       alert("Gagal mengunduh gambar PNG: " + err.message);
     } finally {
+      // Kembalikan foto asli di layar
+      imgs.forEach((img, idx) => img.setAttribute("src", originalSrcs[idx]));
       btnEl.disabled = false;
       btnEl.innerHTML = originalText;
     }
   }
 
+  // Modal cadangan jika dibuka dari browser internal WA/Drive yang memblokir auto-download
+  function showImagePreviewFallback(blobUrl, fileName) {
+    let modal = document.getElementById("pngFallbackModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "pngFallbackModal";
+      modal.className = "fixed inset-0 bg-slate-900/75 z-50 flex items-center justify-center p-4 no-print";
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 text-center shadow-2xl">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-extrabold text-emerald-900">Gambar Siap Diunggah ke WA</span>
+            <button type="button" onclick="document.getElementById('pngFallbackModal').classList.add('hidden')" class="text-slate-500 font-bold px-2">✕</button>
+          </div>
+          <p class="text-[11px] text-slate-600 mb-2">Jika file tidak otomatis tersimpan, <strong>tekan & tahan gambar di bawah</strong> lalu pilih <em>Simpan / Download Gambar</em>:</p>
+          <img id="pngFallbackImg" class="w-48 mx-auto rounded-xl border border-slate-200 shadow-sm mb-3" />
+          <a id="pngFallbackLink" class="block w-full bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl">⬇ Simpan File PNG</a>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    document.getElementById("pngFallbackImg").src = blobUrl;
+    const dlLink = document.getElementById("pngFallbackLink");
+    dlLink.href = blobUrl;
+    dlLink.download = fileName;
+    modal.classList.remove("hidden");
+  }
+  
   function switchTab(tab) {
     ["story", "a4", "wa"].forEach(t => {
       document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
