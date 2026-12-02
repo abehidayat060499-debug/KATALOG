@@ -1050,6 +1050,15 @@
                     SUBSIDI
                   </span>
                 ` : ''}
+                ${isBelum ? `
+                  <span class="absolute top-1 right-1 bg-sky-600 text-white ${cfg.badgeClass} font-extrabold rounded leading-none shadow-xs">
+                    BELUM TERSEDIA
+                  </span>
+                ` : (item.status_stok === 'TERBATAS' ? `
+                  <span class="absolute top-1 right-1 bg-orange-500 text-white ${cfg.badgeClass} font-extrabold rounded leading-none shadow-xs">
+                    TERBATAS
+                  </span>
+                ` : '')}
                 ${isHabis ? `<span class="absolute inset-0 bg-slate-900/55 text-white font-extrabold text-[10px] flex items-center justify-center rounded-md">HABIS</span>` : ''}
               </div>
               <h4 class="font-bold text-slate-900 ${cfg.titleClass} break-words">${escapeHtml(item.nama_produk)}</h4>
@@ -1065,15 +1074,16 @@
               </div>
             </div>
 
-            ${isSub && item.syarat_penebusan ? `
-              <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1.5 py-0.5 font-semibold text-amber-950 leading-tight">
-                ⚠️ ${escapeHtml(item.syarat_penebusan)}
-              </div>
-            ` : `
-              <div class="${cfg.metaClass} font-semibold leading-none ${isBelum ? 'text-sky-700' : (item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700')}">
+            <div class="space-y-1">
+              ${isSub && item.syarat_penebusan ? `
+                <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1.5 py-0.5 font-semibold text-amber-950 leading-tight">
+                  ⚠️ ${escapeHtml(item.syarat_penebusan)}
+                </div>
+              ` : ''}
+              <div class="${cfg.metaClass} font-bold leading-none ${isHabis ? 'text-red-600' : (isBelum ? 'text-sky-700' : (item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700'))}">
                 ● ${escapeHtml(item.status_stok)}
               </div>
-            `}
+            </div>
           </div>
         `;
       }).join("");
