@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Katalog Produk — KDKMP Selagedang Cibeber</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -22,13 +21,8 @@
       min-height: 640px;
       background: linear-gradient(165deg, #064e3b 0%, #065f46 38%, #f8fafc 38.5%);
       position: relative;
-      overflow: hidden;
       box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
       font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-    .story-canvas * {
-      box-sizing: border-box;
-      letter-spacing: 0 !important;
     }
 
     .story-img-wrap {
@@ -42,7 +36,6 @@
       justify-content: center;
       padding: 4px;
       flex-shrink: 0;
-      overflow: hidden;
     }
     .story-img-wrap img {
       max-width: 100%;
@@ -63,7 +56,6 @@
       align-items: center;
       justify-content: center;
       padding: 6px;
-      overflow: hidden;
     }
     .a4-img-wrap img {
       max-width: 100%;
@@ -75,19 +67,17 @@
     }
 
     .badge-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1.25 !important;
-      padding: 3px 7px !important;
+      display: inline-block;
+      line-height: 1.4;
+      padding: 2px 8px;
       border-radius: 5px;
       vertical-align: middle;
     }
 
     .syarat-box {
       display: block;
-      line-height: 1.35 !important;
-      padding: 4px 7px !important;
+      line-height: 1.4;
+      padding: 4px 8px;
       margin-top: 5px;
       border-radius: 6px;
     }
@@ -96,13 +86,8 @@
       font-weight: 700;
       color: #0f172a;
       font-size: 12.5px;
-      line-height: 1.35 !important;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      line-height: 1.4;
       word-break: break-word;
-      padding-bottom: 1px;
     }
 
     .a4-sheet {
@@ -130,7 +115,7 @@
         padding: 0 !important;
         background: #ffffff !important;
       }
-      header, .no-print, #view-story, #view-wa, #adminModal, #loadingBox {
+      header, .no-print, #view-story, #view-wa, #adminModal, #loadingBox, #pngFallbackModal {
         display: none !important;
       }
       main, #view-a4, .a4-wrapper {
@@ -224,7 +209,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
         <div>
           <h2 class="font-bold text-slate-800 text-sm">Pratinjau Gambar Status / Story WA (Otomatis 5 Item per Slide)</h2>
-          <p class="text-xs text-slate-500">Klik tombol download di bawah masing-masing slide untuk menyimpan gambar siap unggah ke WA.</p>
+          <p class="text-xs text-slate-500">Klik tombol download di bawah masing-masing slide untuk menyimpan gambar HD (1080×1920) siap unggah ke WA.</p>
         </div>
       </div>
       <div id="storyContainer" class="flex flex-wrap justify-center gap-6"></div>
@@ -247,7 +232,7 @@
           <div>
             <div class="border-b-2 border-emerald-800 pb-3 mb-4 flex items-center justify-between gap-4">
               <div>
-                <div class="inline-block bg-emerald-800 text-white text-[10px] font-bold px-2.5 py-1 rounded uppercase mb-1.5 leading-none">
+                <div class="inline-block bg-emerald-800 text-white text-[10px] font-bold px-2.5 py-1 rounded uppercase mb-1.5 leading-tight">
                   Koperasi Desa / Kelurahan Merah Putih
                 </div>
                 <h1 class="text-2xl font-extrabold text-emerald-950 leading-tight">
@@ -258,7 +243,7 @@
                 </p>
               </div>
               <div class="text-right shrink-0">
-                <div class="inline-block bg-amber-400 text-emerald-950 font-extrabold text-xs px-3 py-1.5 rounded-lg leading-none">
+                <div class="inline-block bg-amber-400 text-emerald-950 font-extrabold text-xs px-3 py-1.5 rounded-lg leading-tight">
                   DAFTAR HARGA &amp; STOK
                 </div>
                 <p id="a4UpdateDate" class="text-[10px] text-slate-600 mt-1.5 font-semibold leading-tight"></p>
@@ -426,6 +411,7 @@
   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw1YQvl0LgPpqExS1TyNcHcsnMZ8Rzr4emc5RrqAC2loRC3bKEf_mvHLmsfgQMQ5Dls/exec";
 
   let allProducts = [];
+  let slideGroups = [];
   let verifiedPin = "";
 
   function formatRupiah(num) {
@@ -531,21 +517,22 @@
     renderAdminTable();
   }
 
+  // 1. RENDER PRATINJAU STORY WA (5 ITEM PER SLIDE)
   function renderStorySlides(items) {
     const container = document.getElementById("storyContainer");
     if (items.length === 0) {
+      slideGroups = [];
       container.innerHTML = `<p class="text-xs text-slate-500 py-8">Tidak ada produk yang sesuai filter.</p>`;
       return;
     }
 
     const chunkSize = 5;
-    const slides = [];
+    slideGroups = [];
     for (let i = 0; i < items.length; i += chunkSize) {
-      slides.push(items.slice(i, i + chunkSize));
+      slideGroups.push(items.slice(i, i + chunkSize));
     }
 
-    container.innerHTML = slides.map((group, idx) => {
-      const slideId = `story-slide-${idx}`;
+    container.innerHTML = slideGroups.map((group, idx) => {
       const cardsHtml = group.map(item => {
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
@@ -586,7 +573,7 @@
 
       return `
         <div class="flex flex-col items-center">
-          <div id="${slideId}" class="story-canvas rounded-2xl p-4 flex flex-col justify-between">
+          <div class="story-canvas rounded-2xl p-4 flex flex-col justify-between">
             <div>
               <div class="flex justify-between items-start text-white mb-3 gap-2">
                 <div>
@@ -595,7 +582,7 @@
                   <p class="text-[10px] text-emerald-100 leading-snug mt-0.5">Samping SMPN 6 Cibeber • 08.00–17.00 WIB</p>
                 </div>
                 <span class="badge-pill bg-white/15 text-white text-[10px] font-bold shrink-0">
-                  Hal ${idx + 1}/${slides.length}
+                  Hal ${idx + 1}/${slideGroups.length}
                 </span>
               </div>
 
@@ -605,19 +592,388 @@
             </div>
 
             <div class="text-center pt-2.5 border-t border-slate-200 mt-3">
-              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Melayani Warga</p>
+              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Melayani Warga &amp; Warung Mitra Desa Selagedang</p>
               <p class="text-[9px] text-slate-500 leading-snug mt-0.5">${getTodayIndo()}</p>
             </div>
           </div>
 
-          <button type="button" onclick="downloadStoryPng('${slideId}', ${idx + 1}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print cursor-pointer">
-            ⬇ Download Gambar Slide ${idx + 1} (PNG)
+          <button type="button" onclick="downloadStoryNative(${idx}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print cursor-pointer">
+            ⬇ Download Gambar Slide ${idx + 1} (PNG HD)
           </button>
         </div>
       `;
     }).join("");
   }
 
+  // Helper Canvas 2D: Rounded Rectangle
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // Helper Canvas 2D: Word wrap teks agar tidak pernah terpotong
+  function wrapTextLines(ctx, text, maxWidth, maxLines) {
+    const words = String(text || "").split(/\s+/);
+    const lines = [];
+    let currentLine = "";
+
+    for (let i = 0; i < words.length; i++) {
+      const testLine = currentLine ? currentLine + " " + words[i] : words[i];
+      if (ctx.measureText(testLine).width <= maxWidth) {
+        currentLine = testLine;
+      } else {
+        if (currentLine) lines.push(currentLine);
+        currentLine = words[i];
+        if (lines.length === maxLines) break;
+      }
+    }
+    if (currentLine && lines.length < maxLines) {
+      lines.push(currentLine);
+    }
+    return lines;
+  }
+
+  // Muat gambar produk aman CORS untuk Canvas 2D
+  async function loadProductImageForCanvas(url, isSubsidi) {
+    const fallbackSvg = getPlaceholderSvg(isSubsidi);
+    if (!url || url.startsWith("data:")) {
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url || fallbackSvg;
+      });
+    }
+
+    try {
+      const res = await fetch(url, { mode: "cors" });
+      if (!res.ok) throw new Error("Fetch blocked");
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = objUrl;
+      });
+      URL.revokeObjectURL(objUrl);
+      return img;
+    } catch (e) {
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = fallbackSvg;
+      });
+    }
+  }
+
+  // GENERATOR PNG NATIVE CANVAS 2D (1080x1920 HD — 100% BEBAS POTONGAN TEKS & JALAN DI HP)
+  async function downloadStoryNative(slideIdx, btnEl) {
+    const group = slideGroups[slideIdx];
+    if (!group || group.length === 0) return;
+
+    const originalText = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = "Membuat Gambar HD...";
+
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const W = 1080;
+      const H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // 1. Background Dasar Putih Abu
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Header Hijau Diagonal
+      const grad = ctx.createLinearGradient(0, 0, W, 760);
+      grad.addColorStop(0, "#064e3b");
+      grad.addColorStop(1, "#065f46");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(W, 0);
+      ctx.lineTo(W, 660);
+      ctx.lineTo(0, 780);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Badge "UPDATE HARGA & STOK"
+      ctx.fillStyle = "#fbbf24";
+      roundRect(ctx, 48, 52, 340, 48, 12);
+      ctx.fill();
+
+      ctx.fillStyle = "#022c22";
+      ctx.font = "800 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText("UPDATE HARGA & STOK", 68, 76);
+
+      // 4. Badge Halaman (Hal 1/2)
+      const halText = `Hal ${slideIdx + 1}/${slideGroups.length}`;
+      ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+      const halW = ctx.measureText(halText).width + 44;
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      roundRect(ctx, W - 48 - halW, 52, halW, 48, 12);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(halText, W - 48 - halW + 22, 76);
+
+      // 5. Judul Utama & Alamat
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 48px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("KDKMP SELAGEDANG", 48, 148);
+
+      ctx.fillStyle = "#d1fae5";
+      ctx.font = "500 26px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Samping SMPN 6 Cibeber • Buka 08.00–17.00 WIB", 48, 198);
+
+      // 6. Gambar Kartu Produk (Maksimal 5 item)
+      const startY = 250;
+      const cardGap = 24;
+      const cardH = 285;
+
+      for (let i = 0; i < group.length; i++) {
+        const item = group[i];
+        const isSub = item.jenis_barang === "SUBSIDI";
+        const isHabis = item.status_stok === "HABIS";
+        const isTerbatas = item.status_stok === "TERBATAS";
+        const cy = startY + i * (cardH + cardGap);
+
+        ctx.save();
+        if (isHabis) ctx.globalAlpha = 0.68;
+
+        // Shadow & Card Box
+        ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, 48, cy, W - 96, cardH, 24);
+        ctx.fill();
+
+        ctx.shadowColor = "transparent";
+        ctx.lineWidth = isSub ? 4 : 2;
+        ctx.strokeStyle = isSub ? "#fbbf24" : "#e2e8f0";
+        roundRect(ctx, 48, cy, W - 96, cardH, 24);
+        ctx.stroke();
+
+        // Kotak Foto Produk (186x186 di kiri tengah kartu)
+        const imgBoxSize = 186;
+        const imgBoxX = 76;
+        const imgBoxY = cy + (cardH - imgBoxSize) / 2;
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#e2e8f0";
+        roundRect(ctx, imgBoxX, imgBoxY, imgBoxSize, imgBoxSize, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        const loadedImg = await loadProductImageForCanvas(item.foto, isSub);
+        if (loadedImg && loadedImg.width > 0 && loadedImg.height > 0) {
+          const pad = 14;
+          const avail = imgBoxSize - pad * 2;
+          const ratio = Math.min(avail / loadedImg.width, avail / loadedImg.height);
+          const drawW = loadedImg.width * ratio;
+          const drawH = loadedImg.height * ratio;
+          const drawX = imgBoxX + (imgBoxSize - drawW) / 2;
+          const drawY = imgBoxY + (imgBoxSize - drawH) / 2;
+          ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
+        }
+
+        // Kolom Teks Kanan
+        const textX = imgBoxX + imgBoxSize + 28;
+        const maxTextW = W - 48 - 28 - textX;
+        let curY = cy + 36;
+
+        // Badge Status / Subsidi (Hanya tampil jika Subsidi, Stok Terbatas, atau Habis)
+        let badgeX = textX;
+        let hasBadge = false;
+
+        if (isSub) {
+          hasBadge = true;
+          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
+          const bText = "SUBSIDI";
+          const bw = ctx.measureText(bText).width + 28;
+          ctx.fillStyle = "#fbbf24";
+          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
+          ctx.fill();
+          ctx.fillStyle = "#022c22";
+          ctx.fillText(bText, badgeX + 14, curY + 2);
+          badgeX += bw + 12;
+        }
+
+        if (isTerbatas) {
+          hasBadge = true;
+          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
+          const bText = "STOK TERBATAS";
+          const bw = ctx.measureText(bText).width + 28;
+          ctx.fillStyle = "#ffedd5";
+          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
+          ctx.fill();
+          ctx.fillStyle = "#c2410c";
+          ctx.fillText(bText, badgeX + 14, curY + 2);
+          badgeX += bw + 12;
+        }
+
+        if (isHabis) {
+          hasBadge = true;
+          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
+          const bText = "STOK HABIS";
+          const bw = ctx.measureText(bText).width + 28;
+          ctx.fillStyle = "#dc2626";
+          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(bText, badgeX + 14, curY + 2);
+        }
+
+        if (hasBadge) {
+          curY += 44;
+        } else {
+          curY += 16;
+        }
+
+        // Nama Produk (Maks 2 baris, full tanpa terpotong)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 32px 'Plus Jakarta Sans', sans-serif";
+        const titleLines = wrapTextLines(ctx, item.nama_produk, maxTextW, 2);
+        titleLines.forEach((line, lIdx) => {
+          ctx.fillText(line, textX, curY + lIdx * 40);
+        });
+        curY += titleLines.length * 40 + 14;
+
+        // Harga Jual + Satuan + Harga Coret
+        const hargaStr = formatRupiah(item.harga_jual);
+        ctx.fillStyle = "#065f46";
+        ctx.font = "800 40px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText(hargaStr, textX, curY);
+        const hargaW = ctx.measureText(hargaStr).width;
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
+        const satuanStr = " " + (item.satuan || "");
+        ctx.fillText(satuanStr, textX + hargaW + 6, curY + 3);
+        const satuanW = ctx.measureText(satuanStr).width;
+
+        if (item.harga_normal > item.harga_jual) {
+          const coretStr = formatRupiah(item.harga_normal);
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
+          const cxCoret = textX + hargaW + satuanW + 22;
+          ctx.fillText(coretStr, cxCoret, curY + 3);
+          const cw = ctx.measureText(coretStr).width;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cxCoret, curY + 3);
+          ctx.lineTo(cxCoret + cw, curY + 3);
+          ctx.stroke();
+        }
+
+        // Kotak Syarat Penebusan Subsidi
+        if (isSub && item.syarat_penebusan) {
+          curY += 42;
+          ctx.fillStyle = "#fffbeb";
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 2;
+          roundRect(ctx, textX, curY - 14, maxTextW, 40, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#78350f";
+          ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
+          const syaratText = "⚠️ " + item.syarat_penebusan;
+          ctx.fillText(syaratText, textX + 12, curY + 6, maxTextW - 24);
+        }
+
+        ctx.restore();
+      }
+
+      // 7. Footer Bawah
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(48, 1795);
+      ctx.lineTo(W - 48, 1795);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#064e3b";
+      ctx.font = "800 26px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Melayani Warga & Warung Mitra Desa Selagedang", W / 2, 1835);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "500 23px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(getTodayIndo(), W / 2, 1872);
+
+      // Export ke Blob PNG & Unduh
+      const fileName = `Katalog-KDKMP-Selagedang-Slide${slideIdx + 1}.png`;
+      await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error("Gagal membuat file gambar."));
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          showImagePreviewFallback(blobUrl, fileName);
+          resolve();
+        }, "image/png");
+      });
+    } catch (err) {
+      alert("Gagal membuat gambar PNG: " + err.message);
+    } finally {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalText;
+    }
+  }
+
+  function showImagePreviewFallback(blobUrl, fileName) {
+    let modal = document.getElementById("pngFallbackModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "pngFallbackModal";
+      modal.className = "fixed inset-0 bg-slate-900/75 z-50 flex items-center justify-center p-4 no-print";
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 text-center shadow-2xl">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-extrabold text-emerald-900">Gambar Story WA Siap</span>
+            <button type="button" onclick="document.getElementById('pngFallbackModal').classList.add('hidden')" class="text-slate-500 font-bold px-2 cursor-pointer">✕</button>
+          </div>
+          <p class="text-[11px] text-slate-600 mb-2">Jika file tidak otomatis masuk Galeri/Download, <strong>tekan &amp; tahan gambar di bawah</strong> lalu pilih <em>Download / Simpan Gambar</em>:</p>
+          <img id="pngFallbackImg" class="w-48 mx-auto rounded-xl border border-slate-200 shadow-sm mb-3" />
+          <a id="pngFallbackLink" class="block w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">⬇ Simpan File PNG</a>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    document.getElementById("pngFallbackImg").src = blobUrl;
+    const dlLink = document.getElementById("pngFallbackLink");
+    dlLink.href = blobUrl;
+    dlLink.download = fileName;
+    modal.classList.remove("hidden");
+  }
+
+  // 2. RENDER PAMFLET A4
   function renderA4Grid(items) {
     const grid = document.getElementById("a4Grid");
     const hasSubsidi = items.some(i => i.jenis_barang === "SUBSIDI");
@@ -665,6 +1021,7 @@
     }).join("");
   }
 
+  // 3. RENDER TEKS BROADCAST WA
   function renderBroadcastText(items) {
     const subsidi = items.filter(i => i.jenis_barang === "SUBSIDI");
     const reguler = items.filter(i => i.jenis_barang !== "SUBSIDI");
@@ -711,114 +1068,7 @@
     document.execCommand("copy");
     alert("Teks broadcast WhatsApp berhasil disalin! Silakan tempel (Paste) ke grup WA.");
   }
-// Konversi gambar eksternal ke DataURL aman agar tidak memblokir html2canvas di HP
-  async function toSafeDataUrl(imgEl, isSubsidi) {
-    const src = imgEl.getAttribute("src") || "";
-    if (!src || src.startsWith("data:")) return src || getPlaceholderSvg(isSubsidi);
 
-    try {
-      const response = await fetch(src, { mode: "cors", cache: "force-cache" });
-      if (!response.ok) throw new Error("Fetch gagal");
-      const blob = await response.blob();
-      return await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = () => resolve(getPlaceholderSvg(isSubsidi));
-        reader.readAsDataURL(blob);
-      });
-    } catch (e) {
-      return getPlaceholderSvg(isSubsidi);
-    }
-  }
-
-  // DOWNLOAD PNG STORY WA KOMPATIBEL HP (ANTI-CORS & BLOB DOWNLOAD)
-  async function downloadStoryPng(slideId, pageNum, btnEl) {
-    const el = document.getElementById(slideId);
-    const originalText = btnEl.innerHTML;
-    btnEl.disabled = true;
-    btnEl.innerHTML = "Memproses Gambar...";
-
-    // Simpan src asli gambar untuk dikembalikan setelah render
-    const imgs = Array.from(el.querySelectorAll("img"));
-    const originalSrcs = imgs.map(img => img.getAttribute("src"));
-
-    try {
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
-
-      // Ubah sementara semua img menjadi dataURL lokal yang aman dari CORS
-      for (let i = 0; i < imgs.length; i++) {
-        const isSub = imgs[i].closest(".border-amber-400") !== null;
-        const safeSrc = await toSafeDataUrl(imgs[i], isSub);
-        imgs[i].setAttribute("src", safeSrc);
-      }
-
-      const canvas = await html2canvas(el, {
-        scale: 2.5,
-        useCORS: true,
-        allowTaint: false,
-        backgroundColor: "#f8fafc",
-        scrollX: 0,
-        scrollY: -window.scrollY
-      });
-
-      const fileName = `Katalog-KDKMP-Selagedang-Slide${pageNum}.png`;
-
-      // Gunakan toBlob agar stabil di Chrome Android & iOS Safari
-      await new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => {
-          if (!blob) return reject(new Error("Gagal membuat file gambar."));
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = blobUrl;
-          link.download = fileName;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-
-          // Tampilkan modal fallback jika user membuka lewat browser WA/in-app
-          showImagePreviewFallback(blobUrl, fileName);
-          resolve();
-        }, "image/png");
-      });
-    } catch (err) {
-      alert("Gagal mengunduh gambar PNG: " + err.message);
-    } finally {
-      // Kembalikan foto asli di layar
-      imgs.forEach((img, idx) => img.setAttribute("src", originalSrcs[idx]));
-      btnEl.disabled = false;
-      btnEl.innerHTML = originalText;
-    }
-  }
-
-  // Modal cadangan jika dibuka dari browser internal WA/Drive yang memblokir auto-download
-  function showImagePreviewFallback(blobUrl, fileName) {
-    let modal = document.getElementById("pngFallbackModal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "pngFallbackModal";
-      modal.className = "fixed inset-0 bg-slate-900/75 z-50 flex items-center justify-center p-4 no-print";
-      modal.innerHTML = `
-        <div class="bg-white rounded-2xl max-w-sm w-full p-4 text-center shadow-2xl">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-xs font-extrabold text-emerald-900">Gambar Siap Diunggah ke WA</span>
-            <button type="button" onclick="document.getElementById('pngFallbackModal').classList.add('hidden')" class="text-slate-500 font-bold px-2">✕</button>
-          </div>
-          <p class="text-[11px] text-slate-600 mb-2">Jika file tidak otomatis tersimpan, <strong>tekan & tahan gambar di bawah</strong> lalu pilih <em>Simpan / Download Gambar</em>:</p>
-          <img id="pngFallbackImg" class="w-48 mx-auto rounded-xl border border-slate-200 shadow-sm mb-3" />
-          <a id="pngFallbackLink" class="block w-full bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl">⬇ Simpan File PNG</a>
-        </div>
-      `;
-      document.body.appendChild(modal);
-    }
-    document.getElementById("pngFallbackImg").src = blobUrl;
-    const dlLink = document.getElementById("pngFallbackLink");
-    dlLink.href = blobUrl;
-    dlLink.download = fileName;
-    modal.classList.remove("hidden");
-  }
-  
   function switchTab(tab) {
     ["story", "a4", "wa"].forEach(t => {
       document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
