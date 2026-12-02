@@ -17,7 +17,6 @@
       print-color-adjust: exact !important;
     }
 
-    /* Fix global untuk html2canvas agar tidak memotong bawah teks & menggeser badge */
     .story-canvas {
       width: 360px;
       min-height: 640px;
@@ -32,7 +31,6 @@
       letter-spacing: 0 !important;
     }
 
-    /* Kotak Foto Produk Anti-Crop (Tampil Utuh 100%) */
     .story-img-wrap {
       width: 62px;
       height: 62px;
@@ -76,7 +74,6 @@
       display: block;
     }
 
-    /* Badge & Pill khusus agar rata tengah vertikal saat di-render html2canvas */
     .badge-pill {
       display: inline-flex;
       align-items: center;
@@ -108,7 +105,6 @@
       padding-bottom: 1px;
     }
 
-    /* Layout Cetak / PDF A4 yang presisi */
     .a4-sheet {
       width: 210mm;
       min-height: 297mm;
@@ -173,10 +169,10 @@
         <p class="text-[11px] text-emerald-200">Kp. Selagedang RT 001/003, Kec. Cibeber • Senin–Jumat 08.00–17.00 WIB</p>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="loadData()" class="bg-emerald-800 hover:bg-emerald-700 text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-700 transition">
+        <button type="button" onclick="loadData()" class="bg-emerald-800 hover:bg-emerald-700 text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-700 transition cursor-pointer">
           ↻ Refresh
         </button>
-        <button onclick="openAdminModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition">
+        <button type="button" onclick="openAdminModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition cursor-pointer">
           ⚙ Kelola Produk
         </button>
       </div>
@@ -185,7 +181,6 @@
 
   <!-- FILTER & MODE SWITCHER -->
   <main class="max-w-6xl mx-auto px-4 pt-5">
-    <!-- Filter Controls -->
     <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 mb-5 flex flex-wrap items-center justify-between gap-3 no-print">
       <div class="flex flex-wrap items-center gap-2">
         <select id="filterKategori" onchange="renderAll()" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
@@ -193,7 +188,7 @@
         </select>
 
         <select id="filterJenis" onchange="renderAll()" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
-          <option value="ALL">Semua Jenis (Subsidi & Reguler)</option>
+          <option value="ALL">Semua Jenis (Subsidi &amp; Reguler)</option>
           <option value="SUBSIDI">Khusus Barang Subsidi</option>
           <option value="REGULER">Khusus Barang Reguler</option>
         </select>
@@ -206,13 +201,13 @@
 
       <!-- Mode Tabs -->
       <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
-        <button onclick="switchTab('story')" id="tab-story" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition">
+        <button type="button" onclick="switchTab('story')" id="tab-story" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition cursor-pointer">
           📱 Story WA (9:16)
         </button>
-        <button onclick="switchTab('a4')" id="tab-a4" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+        <button type="button" onclick="switchTab('a4')" id="tab-a4" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
           🖨 Pamflet A4
         </button>
-        <button onclick="switchTab('wa')" id="tab-wa" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+        <button type="button" onclick="switchTab('wa')" id="tab-wa" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
           💬 Teks Broadcast WA
         </button>
       </div>
@@ -242,7 +237,7 @@
           <h2 class="font-bold text-emerald-950 text-sm">Layout Selembaran / Poster Katalog Ukuran A4</h2>
           <p class="text-xs text-emerald-700">Siap dicetak langsung di printer gerai atau disimpan sebagai file PDF untuk dibagikan ke warung mitra.</p>
         </div>
-        <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+        <button type="button" onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
           🖨 Cetak / Simpan PDF A4
         </button>
       </div>
@@ -250,7 +245,6 @@
       <div class="a4-wrapper">
         <div id="printAreaA4" class="a4-sheet flex flex-col justify-between">
           <div>
-            <!-- Header Pamflet A4 -->
             <div class="border-b-2 border-emerald-800 pb-3 mb-4 flex items-center justify-between gap-4">
               <div>
                 <div class="inline-block bg-emerald-800 text-white text-[10px] font-bold px-2.5 py-1 rounded uppercase mb-1.5 leading-none">
@@ -272,11 +266,9 @@
               </div>
             </div>
 
-            <!-- Grid Produk A4 -->
             <div id="a4Grid" class="grid grid-cols-3 gap-3"></div>
           </div>
 
-          <!-- Footer Ketentuan Subsidi & Info -->
           <div class="mt-5 pt-3 border-t border-slate-300">
             <div id="a4SubsidiNote" class="bg-amber-50 border border-amber-300 rounded-lg p-2.5 mb-2 text-[10px] text-amber-950 leading-relaxed">
               <strong>⚠️ KETENTUAN PENEBUSAN BARANG SUBSIDI:</strong> Pembelian komoditas bersubsidi wajib membawa identitas asli (KTP / KK) sesuai kuota pemerintah yang berlaku. Khusus Pupuk Subsidi (Urea &amp; NPK Phonska) hanya dilayani bagi NIK petani yang terdaftar di e-Alokasi Poktan.
@@ -298,7 +290,7 @@
             <h2 class="font-bold text-slate-800 text-sm">Format Teks Siap Broadcast WhatsApp</h2>
             <p class="text-xs text-slate-500">Otomatis memisahkan produk subsidi beserta syarat penebusannya.</p>
           </div>
-          <button onclick="copyBroadcastText()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow">
+          <button type="button" onclick="copyBroadcastText()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow cursor-pointer">
             📋 Salin Teks WA
           </button>
         </div>
@@ -312,14 +304,14 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl my-8">
       <div class="flex items-center justify-between border-b pb-3 mb-4">
         <h3 class="font-extrabold text-slate-800 text-base">Panel Admin Katalog KDKMP</h3>
-        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
       </div>
 
       <!-- STEP 1: PIN VERIFICATION -->
       <div id="pinSection" class="py-4 text-center max-w-xs mx-auto">
         <p class="text-xs text-slate-600 mb-3">Masukkan PIN Admin untuk menambah atau mengubah harga &amp; stok katalog:</p>
         <input type="password" id="adminPinInput" placeholder="Masukkan PIN..." class="w-full text-center tracking-widest font-bold border border-slate-300 rounded-xl px-4 py-2.5 text-sm mb-3 focus:outline-none focus:border-emerald-600">
-        <button onclick="verifyAdminPin()" id="btnVerifyPin" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 rounded-xl">
+        <button type="button" onclick="verifyAdminPin()" id="btnVerifyPin" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 rounded-xl cursor-pointer">
           Masuk Panel Admin
         </button>
       </div>
@@ -328,7 +320,7 @@
       <div id="adminPanelContent" class="hidden">
         <div id="editModeIndicator" class="hidden mb-3 bg-blue-50 border border-blue-200 text-blue-900 px-3 py-2 rounded-xl text-xs flex items-center justify-between">
           <span>Sedang mengedit: <strong id="editModeName">-</strong></span>
-          <button type="button" onclick="resetFormProduk()" class="text-blue-700 underline font-bold">Batal Edit</button>
+          <button type="button" onclick="resetFormProduk()" class="text-blue-700 underline font-bold cursor-pointer">Batal Edit</button>
         </div>
 
         <form id="produkForm" onsubmit="submitProduk(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4 space-y-3">
@@ -403,10 +395,10 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="resetFormProduk()" class="text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">
+            <button type="button" onclick="resetFormProduk()" class="text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer">
               Batal / Form Baru
             </button>
-            <button type="submit" id="btnSaveProduk" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-lg shadow">
+            <button type="submit" id="btnSaveProduk" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-lg shadow cursor-pointer">
               💾 Simpan ke Google Sheets
             </button>
           </div>
@@ -476,11 +468,20 @@
   }
 
   async function loadData() {
-    document.getElementById("a4UpdateDate").textContent = "Update: " + getTodayIndo();
-    document.getElementById("loadingBox").classList.remove("hidden");
+    const a4DateEl = document.getElementById("a4UpdateDate");
+    if (a4DateEl) a4DateEl.textContent = "Update: " + getTodayIndo();
+    const loadingEl = document.getElementById("loadingBox");
+    if (loadingEl) loadingEl.classList.remove("hidden");
 
     try {
-      const res = await fetch(`${WEB_APP_URL}?action=GET_KATALOG&t=${Date.now()}`); const json = await res.json(); if (json.status === "success") { const seenIds = new Set(); allProducts = (json.data \vert{}\vert{} []).map((item, idx) => { let uid = String(item.id \vert{}\vert{} "").trim(); if (!uid \vert{}\vert{} seenIds.has(uid)) { uid = `PRD-ROW-${idx + 1}`;
+      const res = await fetch(`${WEB_APP_URL}?action=GET_KATALOG&t=${Date.now()}`);
+      const json = await res.json();
+      if (json.status === "success") {
+        const seenIds = new Set();
+        allProducts = (json.data || []).map((item, idx) => {
+          let uid = String(item.id || "").trim();
+          if (!uid || seenIds.has(uid)) {
+            uid = `PRD-ROW-${idx + 1}`;
           }
           seenIds.add(uid);
           return {
@@ -497,7 +498,7 @@
     } catch (err) {
       alert("Gagal terhubung ke Google Sheets: " + err.message);
     } finally {
-      document.getElementById("loadingBox").classList.add("hidden");
+      if (loadingEl) loadingEl.classList.add("hidden");
     }
   }
 
@@ -530,7 +531,6 @@
     renderAdminTable();
   }
 
-  // 1. RENDER STORY WA (5 ITEM PER SLIDE) - TANPA LABEL KATEGORI REGULER (GONUSA/ID FOOD), SUBSIDI TETAP TAMPIL
   function renderStorySlides(items) {
     const container = document.getElementById("storyContainer");
     if (items.length === 0) {
@@ -550,7 +550,6 @@
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
         const imgSrc = item.foto || getPlaceholderSvg(isSub);
-
         const hasBadges = isSub || item.status_stok === 'TERBATAS' || isHabis;
 
         return `
@@ -571,7 +570,8 @@
 
               <div class="flex items-baseline gap-1.5 mt-1">
                 <span class="font-extrabold text-emerald-800 text-sm leading-normal">${formatRupiah(item.harga_jual)}</span>
-                <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
+                <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>
+                ${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
               </div>
 
               ${isSub && item.syarat_penebusan ? `
@@ -605,12 +605,12 @@
             </div>
 
             <div class="text-center pt-2.5 border-t border-slate-200 mt-3">
-              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Melayani Warga &amp; Warung Mitra Desa Selagedang (khusus Non Subsidi)</p>
+              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Melayani Warga &amp; Warung Mitra Desa Selagedang</p>
               <p class="text-[9px] text-slate-500 leading-snug mt-0.5">${getTodayIndo()}</p>
             </div>
           </div>
 
-          <button onclick="downloadStoryPng('${slideId}',${idx + 1}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print">
+          <button type="button" onclick="downloadStoryPng('${slideId}', ${idx + 1}, this)" class="mt-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 no-print cursor-pointer">
             ⬇ Download Gambar Slide ${idx + 1} (PNG)
           </button>
         </div>
@@ -618,7 +618,6 @@
     }).join("");
   }
 
-  // 2. RENDER PAMFLET A4 - TANPA LABEL KATEGORI REGULER, BARANG SUBSIDI TETAP MUNCUL
   function renderA4Grid(items) {
     const grid = document.getElementById("a4Grid");
     const hasSubsidi = items.some(i => i.jenis_barang === "SUBSIDI");
@@ -666,7 +665,6 @@
     }).join("");
   }
 
-  // 3. RENDER TEKS BROADCAST WA - TANPA MENAMPILKAN NAMA KATEGORI REGULER (GONUSA/ID FOOD), SUBSIDI TETAP TAMPIL
   function renderBroadcastText(items) {
     const subsidi = items.filter(i => i.jenis_barang === "SUBSIDI");
     const reguler = items.filter(i => i.jenis_barang !== "SUBSIDI");
@@ -681,7 +679,10 @@
       text += "*📦 KOMODITAS BERSUBSIDI (WAJIB SYARAT)*\n";
       subsidi.forEach((item, i) => {
         const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(TERBATAS)*" : "");
-        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`; text += `   Harga: *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`; if (item.syarat_penebusan) { text += `   _Syarat: ${item.syarat_penebusan}_\n`;
+        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
+        text += `   Harga: *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
+        if (item.syarat_penebusan) {
+          text += `   _Syarat: ${item.syarat_penebusan}_\n`;
         }
       });
       text += "\n";
@@ -691,5 +692,246 @@
       text += "*🛒 DAFTAR PRODUK & KEBUTUHAN HARIAN*\n";
       reguler.forEach((item, i) => {
         const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(TERBATAS)*" : "");
-        const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : ""; text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
-        text += `   Harga:${coret} *${formatRupiah(item.harga_jual
+        const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : "";
+        text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
+        text += `   Harga:${coret} *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
+      });
+      text += "\n";
+    }
+
+    text += "------------------------------------\n";
+    text += "Silakan datang langsung ke gerai selama persediaan masih ada. Terima kasih! 🙏";
+
+    document.getElementById("waTextBox").value = text;
+  }
+
+  function copyBroadcastText() {
+    const box = document.getElementById("waTextBox");
+    box.select();
+    document.execCommand("copy");
+    alert("Teks broadcast WhatsApp berhasil disalin! Silakan tempel (Paste) ke grup WA.");
+  }
+
+  async function downloadStoryPng(slideId, pageNum, btnEl) {
+    const el = document.getElementById(slideId);
+    const originalText = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = "Memproses Gambar...";
+
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const canvas = await html2canvas(el, {
+        scale: 3,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#f8fafc",
+        scrollX: 0,
+        scrollY: -window.scrollY
+      });
+      const link = document.createElement("a");
+      link.download = `Katalog-KDKMP-Selagedang-Slide${pageNum}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch (err) {
+      alert("Gagal mengunduh gambar PNG: " + err.message);
+    } finally {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalText;
+    }
+  }
+
+  function switchTab(tab) {
+    ["story", "a4", "wa"].forEach(t => {
+      document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+      const btn = document.getElementById(`tab-${t}`);
+      if (t === tab) {
+        btn.className = "flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-700 text-white shadow-sm transition cursor-pointer";
+      } else {
+        btn.className = "flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+    });
+  }
+
+  function openAdminModal() {
+    const modal = document.getElementById("adminModal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    if (verifiedPin) {
+      document.getElementById("pinSection").classList.add("hidden");
+      document.getElementById("adminPanelContent").classList.remove("hidden");
+      renderAdminTable();
+    }
+  }
+
+  function closeAdminModal() {
+    const modal = document.getElementById("adminModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  async function verifyAdminPin() {
+    const pin = document.getElementById("adminPinInput").value.trim();
+    if (!pin) return alert("Masukkan PIN terlebih dahulu!");
+
+    const btn = document.getElementById("btnVerifyPin");
+    btn.disabled = true;
+    btn.textContent = "Memeriksa PIN...";
+
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "VERIFY_PIN", pin })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        verifiedPin = pin;
+        document.getElementById("pinSection").classList.add("hidden");
+        document.getElementById("adminPanelContent").classList.remove("hidden");
+        renderAdminTable();
+      } else {
+        alert(json.message);
+      }
+    } catch (err) {
+      alert("Gagal memverifikasi PIN: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Masuk Panel Admin";
+    }
+  }
+
+  function toggleSyaratField() {
+    const jenis = document.getElementById("f_jenis").value;
+    document.getElementById("syaratWrapper").classList.toggle("hidden", jenis !== "SUBSIDI");
+  }
+
+  async function submitProduk(e) {
+    e.preventDefault();
+    const btn = document.getElementById("btnSaveProduk");
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+
+    try {
+      const rawUrl = document.getElementById("f_foto_url").value.trim();
+      const normalizedFotoUrl = normalizeDriveUrlClient(rawUrl);
+
+      const produk = {
+        id: document.getElementById("f_id").value,
+        nama_produk: document.getElementById("f_nama").value.trim(),
+        kategori: document.getElementById("f_kategori").value.trim(),
+        jenis_barang: document.getElementById("f_jenis").value,
+        harga_jual: Number(document.getElementById("f_harga_jual").value) || 0,
+        harga_normal: Number(document.getElementById("f_harga_normal").value) || 0,
+        satuan: document.getElementById("f_satuan").value.trim() || "/pcs",
+        syarat_penebusan: document.getElementById("f_jenis").value === "SUBSIDI" ? document.getElementById("f_syarat").value.trim() : "",
+        status_stok: document.getElementById("f_stok").value,
+        tampilkan: document.getElementById("f_tampilkan").value,
+        foto: normalizedFotoUrl
+      };
+
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "SAVE_PRODUK", pin: verifiedPin, produk })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        alert(json.message);
+        resetFormProduk();
+        await loadData();
+      } else {
+        alert("Gagal menyimpan: " + json.message);
+      }
+    } catch (err) {
+      alert("Error saat menyimpan: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "💾 Simpan ke Google Sheets";
+    }
+  }
+
+  function editProdukByIndex(idx) {
+    const item = allProducts[idx];
+    if (!item) return;
+
+    document.getElementById("f_id").value = item.id || "";
+    document.getElementById("f_nama").value = item.nama_produk || "";
+    document.getElementById("f_kategori").value = item.kategori || "";
+    document.getElementById("f_jenis").value = item.jenis_barang || "REGULER";
+    document.getElementById("f_harga_jual").value = item.harga_jual || "";
+    document.getElementById("f_harga_normal").value = item.harga_normal || "";
+    document.getElementById("f_satuan").value = item.satuan || "/pcs";
+    document.getElementById("f_syarat").value = item.syarat_penebusan || "";
+    document.getElementById("f_stok").value = item.status_stok || "TERSEDIA";
+    document.getElementById("f_tampilkan").value = item.tampilkan || "YA";
+    document.getElementById("f_foto_url").value = item.foto || "";
+
+    document.getElementById("editModeName").textContent = item.nama_produk;
+    document.getElementById("editModeIndicator").classList.remove("hidden");
+    toggleSyaratField();
+
+    document.getElementById("produkForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function resetFormProduk() {
+    document.getElementById("produkForm").reset();
+    document.getElementById("f_id").value = "";
+    document.getElementById("f_foto_url").value = "";
+    document.getElementById("editModeIndicator").classList.add("hidden");
+    toggleSyaratField();
+  }
+
+  async function deleteProdukByIndex(idx) {
+    const item = allProducts[idx];
+    if (!item) return;
+    if (!confirm(`Hapus produk "${item.nama_produk}" dari katalog?`)) return;
+
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "DELETE_PRODUK", pin: verifiedPin, id: item.id })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        resetFormProduk();
+        await loadData();
+      } else {
+        alert(json.message);
+      }
+    } catch (err) {
+      alert("Gagal menghapus: " + err.message);
+    }
+  }
+
+  function renderAdminTable() {
+    const tbody = document.getElementById("adminTableBody");
+    tbody.innerHTML = allProducts.map((item, idx) => `
+      <tr>
+        <td class="p-2.5">
+          <div class="font-bold text-slate-800">${escapeHtml(item.nama_produk)}</div>
+          <div class="text-[10px] text-slate-500">${escapeHtml(item.kategori)} • ${escapeHtml(item.jenis_barang)} • <span class="font-mono">${escapeHtml(item.id)}</span></div>
+        </td>
+        <td class="p-2.5 font-semibold text-emerald-800">${formatRupiah(item.harga_jual)}</td>
+        <td class="p-2.5">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.status_stok === 'HABIS' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">
+            ${escapeHtml(item.status_stok)}
+          </span>
+        </td>
+        <td class="p-2.5 text-right space-x-2">
+          <button type="button" onclick="editProdukByIndex(${idx})" class="text-blue-600 hover:underline font-bold cursor-pointer">Edit</button>
+          <button type="button" onclick="deleteProdukByIndex(${idx})" class="text-red-600 hover:underline font-bold cursor-pointer">Hapus</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+  });
+</script>
+</body>
+</html>
