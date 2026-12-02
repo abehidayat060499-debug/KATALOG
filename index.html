@@ -278,11 +278,10 @@
             </div>
           </div>
 
-          <!-- INPUT LINK GOOGLE DRIVE MURNI (TANPA BASE64 / TANPA KUOTA DRIVE APP) -->
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Link Foto Google Drive (Opsional)</label>
             <input type="url" id="f_foto_url" placeholder="Tempel link share Google Drive (contoh: https://drive.google.com/file/d/.../view)" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <p class="text-[10px] text-slate-500 mt-1">Pastikan akses file di Google Drive disetel <strong>Siapa saja yang memiliki link (Anyone with the link)</strong>. Sistem otomatis mengonversinya menjadi link ringan.</p>
+            <p class="text-[10px] text-slate-500 mt-1">Pastikan akses file di Google Drive disetel <strong>Siapa saja yang memiliki link (Anyone with the link)</strong>.</p>
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
@@ -314,9 +313,6 @@
   </div>
 
 <script>
-  // =========================================================================
-  // KONFIGURASI UTAMA: URL WEB APP (/exec) GOOGLE APPS SCRIPT
-  // =========================================================================
   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw1YQvl0LgPpqExS1TyNcHcsnMZ8Rzr4emc5RrqAC2loRC3bKEf_mvHLmsfgQMQ5Dls/exec";
 
   let allProducts = [];
@@ -332,18 +328,35 @@
     });
   }
 
-  // Konversi link Google Drive di sisi browser tanpa membebani kuota Apps Script
   function normalizeDriveUrlClient(url) {
     if (!url) return "";
     const str = String(url).trim();
     const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/id=([a-zA-Z0-9_-]+)/);
     if (match && match[1]) {
-      return `https://lh3.googleusercontent.com/d/${match[1]}=w600`;
+      return "https://lh3.googleusercontent.com/d/" + match[1] + "=w600";
     }
     return str;
   }
 
-  // Mengambil data produk langsung dari Google Sheets
+  function getPlaceholderSvg(isSubsidi) {
+    const bg = isSubsidi ? "%23fef3c7" : "%23e2e8f0";
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><rect width='120' height='120' fill='${bg}'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='36'>📦</text></svg>`;
+    return "data:image/svg+xml;utf8," + svg;
+  }
+
+  function handleImgError(imgEl, isSubsidi) {
+    imgEl.onerror = null;
+    imgEl.src = getPlaceholderSvg(isSubsidi);
+  }
+
+  function escapeHtml(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   async function loadData() {
     document.getElementById("a4UpdateDate").textContent = "Update: " + getTodayIndo();
     document.getElementById("loadingBox").classList.remove("hidden");
@@ -372,7 +385,7 @@
     const select = document.getElementById("filterKategori");
     const categories = [...new Set(allProducts.map(p => p.kategori).filter(Boolean))];
     select.innerHTML = `<option value="ALL">Semua Kategori (${categories.length})</option>` +
-      categories.map(c => `<option value="${c}">${c}</option>`).join("");
+      categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
   }
 
   function getFilteredProducts() {
@@ -397,12 +410,6 @@
     renderAdminTable();
   }
 
-  function getPlaceholderSvg(isSubsidi) {
-    const bg = isSubsidi ? "#fef3c7" : "#e2e8f0";
-    const fg = isSubsidi ? "#b45309" : "#64748b";
-    return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="${encodeURIComponent(bg)}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="36" fill="${encodeURIComponent(fg)}">📦</text></svg>`;
-  }
-
   // 1. RENDER STORY WA (5 ITEM PER SLIDE)
   function renderStorySlides(items) {
     const container = document.getElementById("storyContainer");
@@ -422,27 +429,26 @@
       const cardsHtml = group.map(item => {
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
-        const placeholder = getPlaceholderSvg(isSub);
-        const imgSrc = item.foto || placeholder;
+        const imgSrc = item.foto || getPlaceholderSvg(isSub);
 
         return `
           <div class="bg-white rounded-xl p-2.5 shadow-sm border ${isSub ? 'border-amber-400' : 'border-slate-200'} flex gap-2.5 items-center relative ${isHabis ? 'opacity-65' : ''}">
-            <img src="${imgSrc}" crossorigin="anonymous" onerror="this.onerror=null;this.src='${placeholder}';" class="w-14 h-14 rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200" alt="${item.nama_produk}">
+            <img src="${imgSrc}" crossorigin="anonymous" onerror="handleImgError(this, ${isSub})" class="w-14 h-14 rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200" alt="${escapeHtml(item.nama_produk)}">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1 flex-wrap mb-0.5">
-                ${isSub ? `<span class="bg-amber-400 text-emerald-950 text-[9px] font-extrabold px-1.5 py-0.2 rounded">SUBSIDI</span>` : `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.2 rounded">${item.kategori}</span>`}
-                ${item.status_stok === 'TERBATAS' ? `<span class="bg-orange-100 text-orange-700 text-[9px] font-bold px-1.5 rounded">STOK TERBATAS</span>` : ''}
-                ${isHabis ? `<span class="bg-red-600 text-white text-[9px] font-bold px-1.5 rounded">HABIS</span>` : ''}
+                ${isSub ? `<span class="bg-amber-400 text-emerald-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded">SUBSIDI</span>` : `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded">${escapeHtml(item.kategori)}</span>`}
+                ${item.status_stok === 'TERBATAS' ? `<span class="bg-orange-100 text-orange-700 text-[9px] font-bold px-1.5 py-0.5 rounded">STOK TERBATAS</span>` : ''}
+                ${isHabis ? `<span class="bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">HABIS</span>` : ''}
               </div>
-              <h4 class="font-bold text-slate-900 text-xs leading-tight truncate">${item.nama_produk}</h4>
+              <h4 class="font-bold text-slate-900 text-xs leading-tight truncate">${escapeHtml(item.nama_produk)}</h4>
               <div class="flex items-baseline gap-1.5 mt-0.5">
                 <span class="font-extrabold text-emerald-800 text-sm">${formatRupiah(item.harga_jual)}</span>
-                <span class="text-[10px] text-slate-500">${item.satuan}</span>
+                <span class="text-[10px] text-slate-500">${escapeHtml(item.satuan)}</span>
                 ${item.harga_normal > item.harga_jual ? `<span class="text-[10px] text-slate-400 line-through">${formatRupiah(item.harga_normal)}</span>` : ''}
               </div>
               ${isSub && item.syarat_penebusan ? `
                 <p class="text-[9px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-1 leading-tight">
-                  ⚠️ ${item.syarat_penebusan}
+                  ⚠️ ${escapeHtml(item.syarat_penebusan)}
                 </p>
               ` : ''}
             </div>
@@ -454,7 +460,6 @@
         <div class="flex flex-col items-center">
           <div id="${slideId}" class="story-canvas rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <!-- Header Story -->
               <div class="flex justify-between items-start text-white mb-3">
                 <div>
                   <span class="bg-amber-400 text-emerald-950 text-[9px] font-extrabold px-2 py-0.5 rounded uppercase">Update Harga & Stok</span>
@@ -466,13 +471,11 @@
                 </span>
               </div>
 
-              <!-- List Produk -->
               <div class="space-y-2 mt-2">
                 ${cardsHtml}
               </div>
             </div>
 
-            <!-- Footer Story -->
             <div class="text-center pt-2 border-t border-slate-200 mt-2">
               <p class="text-[10px] font-bold text-emerald-900">Melayani Warga & Warung Mitra Desa Selagedang</p>
               <p class="text-[9px] text-slate-500">${getTodayIndo()}</p>
@@ -496,35 +499,34 @@
     grid.innerHTML = items.map(item => {
       const isSub = item.jenis_barang === "SUBSIDI";
       const isHabis = item.status_stok === "HABIS";
-      const placeholder = getPlaceholderSvg(isSub);
-      const imgSrc = item.foto || placeholder;
+      const imgSrc = item.foto || getPlaceholderSvg(isSub);
 
       return `
         <div class="border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-xl p-2.5 flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}">
           <div>
             <div class="relative mb-2">
-              <img src="${imgSrc}" onerror="this.onerror=null;this.src='${placeholder}';" class="w-full h-24 object-cover rounded-lg bg-slate-100 border border-slate-100" alt="${item.nama_produk}">
+              <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" class="w-full h-24 object-cover rounded-lg bg-slate-100 border border-slate-100" alt="${escapeHtml(item.nama_produk)}">
               <span class="absolute top-1.5 left-1.5 ${isSub ? 'bg-amber-400 text-emerald-950' : 'bg-emerald-800 text-white'} text-[8px] font-extrabold px-1.5 py-0.5 rounded shadow-xs">
-                ${isSub ? 'BARANG SUBSIDI' : item.kategori}
+                ${isSub ? 'BARANG SUBSIDI' : escapeHtml(item.kategori)}
               </span>
               ${isHabis ? `<span class="absolute inset-0 bg-slate-900/50 text-white font-extrabold text-xs flex items-center justify-center rounded-lg">STOK HABIS</span>` : ''}
             </div>
-            <h4 class="font-bold text-slate-900 text-xs leading-snug">${item.nama_produk}</h4>
+            <h4 class="font-bold text-slate-900 text-xs leading-snug">${escapeHtml(item.nama_produk)}</h4>
             <div class="mt-1">
               ${item.harga_normal > item.harga_jual ? `<div class="text-[9px] text-slate-400 line-through">${formatRupiah(item.harga_normal)}</div>` : ''}
               <div class="font-extrabold text-emerald-800 text-sm leading-tight">
-                ${formatRupiah(item.harga_jual)} <span class="text-[10px] font-normal text-slate-500">${item.satuan}</span>
+                ${formatRupiah(item.harga_jual)} <span class="text-[10px] font-normal text-slate-500">${escapeHtml(item.satuan)}</span>
               </div>
             </div>
           </div>
 
           ${isSub && item.syarat_penebusan ? `
             <div class="mt-2 bg-amber-100/80 border border-amber-300 rounded px-1.5 py-1 text-[9px] font-semibold text-amber-950 leading-tight">
-              ⚠️ ${item.syarat_penebusan}
+              ⚠️ ${escapeHtml(item.syarat_penebusan)}
             </div>
           ` : `
             <div class="mt-2 text-[9px] font-semibold ${item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700'}">
-              ● Stok ${item.status_stok}
+              ● Stok ${escapeHtml(item.status_stok)}
             </div>
           `}
         </div>
@@ -537,14 +539,14 @@
     const subsidi = items.filter(i => i.jenis_barang === "SUBSIDI");
     const reguler = items.filter(i => i.jenis_barang !== "SUBSIDI");
 
-    let text = `*UPDATE HARGA & STOK GERAI KDKMP SELAGEDANG*\n`;
+    let text = "*UPDATE HARGA & STOK GERAI KDKMP SELAGEDANG*\n";
     text += `📅 _${getTodayIndo()}_\n`;
-    text += `📍 Kp. Selagedang RT 001/003 (Samping SMPN 6 Cibeber)\n`;
-    text += `⏰ Buka: Senin–Jumat (08.00–17.00 WIB)\n`;
-    text += `------------------------------------\n\n`;
+    text += "📍 Kp. Selagedang RT 001/003 (Samping SMPN 6 Cibeber)\n";
+    text += "⏰ Buka: Senin–Jumat (08.00–17.00 WIB)\n";
+    text += "------------------------------------\n\n";
 
     if (subsidi.length > 0) {
-      text += `*📦 KOMODITAS BERSUBSIDI (WAJIB SYARAT)*\n`;
+      text += "*📦 KOMODITAS BERSUBSIDI (WAJIB SYARAT)*\n";
       subsidi.forEach((item, i) => {
         const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : (item.status_stok === "TERBATAS" ? " ⚠️ *(TERBATAS)*" : "");
         text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
@@ -553,22 +555,22 @@
           text += `   _Syarat: ${item.syarat_penebusan}_\n`;
         }
       });
-      text += `\n`;
+      text += "\n";
     }
 
     if (reguler.length > 0) {
-      text += `*🛒 SEMBAKO & KEBUTUHAN HARIAN*\n`;
+      text += "*🛒 SEMBAKO & KEBUTUHAN HARIAN*\n";
       reguler.forEach((item, i) => {
         const stokLabel = item.status_stok === "HABIS" ? " ❌ *(HABIS)*" : "";
         const coret = item.harga_normal > item.harga_jual ? ` ~${formatRupiah(item.harga_normal)}~` : "";
         text += `${i + 1}. *${item.nama_produk}*${stokLabel}\n`;
         text += `   Harga:${coret} *${formatRupiah(item.harga_jual)}* ${item.satuan}\n`;
       });
-      text += `\n`;
+      text += "\n";
     }
 
-    text += `------------------------------------\n`;
-    text += `Silakan datang langsung ke gerai selama persediaan masih ada. Terima kasih! 🙏`;
+    text += "------------------------------------\n";
+    text += "Silakan datang langsung ke gerai selama persediaan masih ada. Terima kasih! 🙏";
 
     document.getElementById("waTextBox").value = text;
   }
@@ -580,7 +582,7 @@
     alert("Teks broadcast WhatsApp berhasil disalin! Silakan tempel (Paste) ke grup WA.");
   }
 
-  // DOWNLOAD PNG STORY WA LANGSUNG DI BROWSER (0 REQUEST KE APPS SCRIPT -> ANTI QUOTA EXCEEDED)
+  // DOWNLOAD PNG STORY WA LANGSUNG DI BROWSER
   async function downloadStoryPng(slideId, pageNum, btnEl) {
     const el = document.getElementById(slideId);
     const originalText = btnEl.innerHTML;
@@ -619,9 +621,7 @@
     });
   }
 
-  // =========================================================================
-  // ADMIN PANEL LOGIC (TANPA UPLOAD BASE64 — MURNI SIMPAN URL GOOGLE DRIVE)
-  // =========================================================================
+  // ADMIN PANEL LOGIC
   function openAdminModal() {
     const modal = document.getElementById("adminModal");
     modal.classList.remove("hidden");
@@ -770,24 +770,23 @@
     tbody.innerHTML = allProducts.map(item => `
       <tr>
         <td class="p-2.5">
-          <div class="font-bold text-slate-800">${item.nama_produk}</div>
-          <div class="text-[10px] text-slate-500">${item.kategori} • ${item.jenis_barang}</div>
+          <div class="font-bold text-slate-800">${escapeHtml(item.nama_produk)}</div>
+          <div class="text-[10px] text-slate-500">${escapeHtml(item.kategori)} • ${escapeHtml(item.jenis_barang)}</div>
         </td>
         <td class="p-2.5 font-semibold text-emerald-800">${formatRupiah(item.harga_jual)}</td>
         <td class="p-2.5">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.status_stok === 'HABIS' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">
-            ${item.status_stok}
+            ${escapeHtml(item.status_stok)}
           </span>
         </td>
         <td class="p-2.5 text-right space-x-1">
-          <button onclick="editProduk('${item.id}')" class="text-blue-600 hover:underline font-bold">Edit</button>
-          <button onclick="deleteProdukItem('${item.id}', '${item.nama_produk.replace(/'/g, "\'")}')" class="text-red-600 hover:underline font-bold">Hapus</button>
+          <button onclick="editProduk('${escapeHtml(item.id)}')" class="text-blue-600 hover:underline font-bold">Edit</button>
+          <button onclick="deleteProdukItem('${escapeHtml(item.id)}', '${escapeHtml(item.nama_produk).replace(/'/g, "\\'")}')" class="text-red-600 hover:underline font-bold">Hapus</button>
         </td>
       </tr>
     `).join("");
   }
 
-  // Jalankan saat halaman dibuka
   loadData();
 </script>
 </body>
