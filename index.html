@@ -176,7 +176,7 @@
           <span class="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded">KDKMP</span>
           <h1 class="font-extrabold text-base sm:text-lg tracking-tight">Katalog Produk KDKMP Selagedang</h1>
         </div>
-        <p class="text-[11px] text-emerald-200">Kp. Selagedang RT 001/003, Kec. Cibeber • Senin–Jumat 08.00–17.00 WIB</p>
+        <p class="text-[11px] text-emerald-200" id="topHeaderSub">Kp. Selagedang RT 001/003, Kec. Cibeber • Senin–Jumat • 08.00–16.45 WIB</p>
       </div>
       <div class="flex items-center gap-2">
         <button type="button" onclick="loadData()" class="bg-emerald-800 hover:bg-emerald-700 text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-700 transition cursor-pointer">
@@ -299,6 +299,20 @@
           <button type="button" onclick="resetFormProduk()" class="text-blue-700 underline font-bold cursor-pointer">Batal Edit</button>
         </div>
 
+        <!-- PENGATURAN JADWAL BUKA (TERSINKRON DENGAN GOOGLE SHEETS) -->
+        <div class="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="text-[11px] font-extrabold text-emerald-950">🕒 Jadwal Operasional Toko (Otomatis Tampil di Story, Pamflet &amp; Teks WA)</label>
+            <span class="text-[10px] text-emerald-700 font-semibold">Tersimpan di Sheet PENGATURAN</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="f_jadwal_buka" placeholder="Contoh: Senin–Jumat • 08.00–16.45 WIB" class="flex-1 text-xs border border-emerald-300 bg-white rounded-lg px-3 py-1.5 font-semibold text-slate-800">
+            <button type="button" onclick="saveJadwalBuka()" id="btnSaveJadwal" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-xs cursor-pointer shrink-0">
+              Simpan Jadwal
+            </button>
+          </div>
+        </div>
+
         <form id="produkForm" onsubmit="submitProduk(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4 space-y-3">
           <input type="hidden" id="f_id">
 
@@ -405,6 +419,18 @@
   let allProducts = [];
   let slideGroups = [];
   let verifiedPin = "";
+  let storeSchedule = "Senin–Jumat • 08.00–16.45 WIB";
+
+  function updateScheduleUI() {
+    const topSub = document.getElementById("topHeaderSub");
+    if (topSub) {
+      topSub.textContent = `Kp. Selagedang RT 001/003, Kec. Cibeber • ${storeSchedule}`;
+    }
+    const inputJadwal = document.getElementById("f_jadwal_buka");
+    if (inputJadwal && document.activeElement !== inputJadwal) {
+      inputJadwal.value = storeSchedule;
+    }
+  }
 
   function hasValidHarga(val) {
     if (val === null || val === undefined) return false;
@@ -463,6 +489,10 @@
       const res = await fetch(`${WEB_APP_URL}?action=GET_KATALOG&t=${Date.now()}`);
       const json = await res.json();
       if (json.status === "success") {
+        if (json.jadwal_buka && String(json.jadwal_buka).trim()) {
+          storeSchedule = String(json.jadwal_buka).trim();
+        }
+        updateScheduleUI();
         const seenIds = new Set();
         allProducts = (json.data || []).map((item, idx) => {
           let uid = String(item.id || "").trim();
@@ -579,7 +609,7 @@
                 <div>
                   <span class="badge-pill bg-amber-400 text-emerald-950 text-[8.5px] font-extrabold uppercase">Update Harga &amp; Stok</span>
                   <h3 class="font-extrabold text-sm mt-1 leading-snug">KDKMP SELAGEDANG</h3>
-                  <p class="text-[9.5px] text-emerald-100 leading-snug">Buka Senin-Jumat • 08.00–16.45 WIB</p>
+                  <p class="text-[9.5px] text-emerald-100 leading-snug">Buka ${escapeHtml(storeSchedule)}</p>
                 </div>
                 <span class="badge-pill bg-white/15 text-white text-[9.5px] font-bold shrink-0">
                   Hal ${idx + 1}/${slideGroups.length}
@@ -733,7 +763,7 @@
 
       ctx.fillStyle = "#d1fae5";
       ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("Buka Senin-Jumat • 08.00–16.45 WIB", 48, 184);
+      ctx.fillText("Buka " + storeSchedule, 48, 184);
 
       const startY = 216;
       const cardGap = 12;
@@ -964,28 +994,49 @@
 
   let pamphletPages = [];
 
-  // 2. RENDER PAMFLET 1/2 A4 (2 PAMFLET BERDAMPINGAN PER LEMBAR A4 LANDSCAPE + DOWNLOAD PNG)
-  function getHalfA4DensityConfig(pageCount) {
-    if (pageCount <= 6) {
-      // Mode Lega: 2 kolom x 3 baris (cocok 1-6 produk per 1/2 A4)
+  // 2. RENDER PAMFLET 1/2 A4 (DINAMIS HINGGA 28 PRODUK • PENUH TANPA SPACE KOSONG • KIRI-KANAN IDENTIK)
+  function getHalfA4DensityConfig(pageCount, hasSubsidi) {
+    // Tinggi area konten kartu di dalam panel 1/2 A4 (210mm = ~793px - padding - header - footer)
+    const availPx = hasSubsidi ? 565 : 600;
+    let cols = 4;
+    if (pageCount <= 4) cols = 2;
+    else if (pageCount <= 6) cols = 2;
+    else if (pageCount <= 9) cols = 3;
+    else if (pageCount <= 12) cols = 3;
+    else cols = 4;
+
+    const rows = Math.max(1, Math.ceil(pageCount / cols));
+    const gapPx = cols === 2 ? 8 : (cols === 3 ? 6 : 4);
+    const totalGapY = gapPx * (rows - 1);
+    const targetCardH = Math.floor((availPx - totalGapY) / rows);
+
+    // Hitung proporsi tinggi foto & ukuran font secara dinamis mengikuti tinggi kartu
+    const imgH = Math.max(24, Math.min(92, Math.floor(targetCardH * 0.44)));
+
+    if (cols === 2) {
       return {
-        label: "Mode Lega (2 Kolom • 1–6 Item)",
-        gridClass: "grid-cols-2 gap-2",
+        label: `Mode Lega (2 Kolom × ${rows} Baris • ${pageCount} Item)`,
+        cols,
+        rows,
+        gridStyle: `grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${gapPx}px;`,
+        cardStyle: `min-height: ${targetCardH}px;`,
         cardPad: "p-2",
-        imgHeight: "64px",
-        titleClass: "text-[10px] leading-snug",
-        priceClass: "text-xs",
+        imgHeight: `${imgH}px`,
+        titleClass: rows <= 2 ? "text-[11px] leading-snug" : "text-[9.5px] leading-snug",
+        priceClass: rows <= 2 ? "text-sm" : "text-xs",
         satuanClass: "text-[8.5px]",
-        metaClass: "text-[8px] mt-1",
+        metaClass: "text-[8px] mt-0.5",
         badgeClass: "text-[7px] px-1.5 py-0.5"
       };
-    } else if (pageCount <= 12) {
-      // Mode Sedang: 3 kolom x 4 baris (cocok 7-12 produk per 1/2 A4)
+    } else if (cols === 3) {
       return {
-        label: "Mode Sedang (3 Kolom • 7–12 Item)",
-        gridClass: "grid-cols-3 gap-1.5",
+        label: `Mode Sedang (3 Kolom × ${rows} Baris • ${pageCount} Item)`,
+        cols,
+        rows,
+        gridStyle: `grid-template-columns: repeat(3, minmax(0, 1fr)); gap: ${gapPx}px;`,
+        cardStyle: `min-height: ${targetCardH}px;`,
         cardPad: "p-1.5",
-        imgHeight: "46px",
+        imgHeight: `${imgH}px`,
         titleClass: "text-[8.5px] leading-tight",
         priceClass: "text-[10.5px]",
         satuanClass: "text-[7.5px]",
@@ -993,35 +1044,27 @@
         badgeClass: "text-[6.5px] px-1 py-0.5"
       };
     } else {
-      // Mode Padat: 4 kolom x 6 baris (maks 24 produk per 1/2 A4)
+      const compact = rows >= 6;
       return {
-        label: "Mode Padat (4 Kolom • Maks. 24 Item)",
-        gridClass: "grid-cols-4 gap-1",
-        cardPad: "p-1",
-        imgHeight: "28px",
-        titleClass: "text-[7px] leading-tight",
-        priceClass: "text-[9px]",
-        satuanClass: "text-[6.5px]",
-        metaClass: "text-[6px] mt-0.5",
-        badgeClass: "text-[5.5px] px-1 py-0.5"
+        label: `Mode Padat (4 Kolom × ${rows} Baris • ${pageCount}/28 Item)`,
+        cols,
+        rows,
+        gridStyle: `grid-template-columns: repeat(4, minmax(0, 1fr)); gap: ${gapPx}px;`,
+        cardStyle: `min-height: ${targetCardH}px;`,
+        cardPad: compact ? "p-1" : "p-1.5",
+        imgHeight: `${imgH}px`,
+        titleClass: compact ? "text-[6.8px] leading-tight" : "text-[7.8px] leading-tight",
+        priceClass: compact ? "text-[8.8px]" : "text-[9.8px]",
+        satuanClass: compact ? "text-[6px]" : "text-[7px]",
+        metaClass: compact ? "text-[5.8px] mt-0.5" : "text-[6.5px] mt-0.5",
+        badgeClass: compact ? "text-[5.5px] px-1 py-0.5" : "text-[6px] px-1 py-0.5"
       };
     }
   }
 
-  function buildHalfA4PanelHtml(pageItems, pageIdx, totalPages) {
-    if (!pageItems || pageItems.length === 0) {
-      return `
-        <div class="half-a4-panel items-center justify-center text-center text-slate-400">
-          <div class="border border-dashed border-slate-300 rounded-xl p-6 max-w-[80%]">
-            <p class="text-xs font-bold text-slate-500">Area 1/2 A4 Kosong</p>
-            <p class="text-[10px] mt-1">Pamflet ke-2 terisi otomatis jika jumlah produk melebihi kapasitas pamflet pertama (maks. 24 item/pamflet).</p>
-          </div>
-        </div>
-      `;
-    }
-
-    const cfg = getHalfA4DensityConfig(pageItems.length);
+  function buildHalfA4PanelHtml(pageItems) {
     const hasSubsidi = pageItems.some(i => i.jenis_barang === "SUBSIDI");
+    const cfg = getHalfA4DensityConfig(pageItems.length, hasSubsidi);
 
     const cardsHtml = pageItems.map(item => {
       const isSub = item.jenis_barang === "SUBSIDI";
@@ -1032,10 +1075,10 @@
       const imgSrc = item.foto || getPlaceholderSvg(isSub);
 
       return `
-        <div class="a4-card border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-md ${cfg.cardPad} flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}">
+        <div class="a4-card border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-md ${cfg.cardPad} flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}" style="${cfg.cardStyle}">
           <div>
-            <div class="relative mb-1">
-              <div class="a4-img-wrap" style="height: ${cfg.imgHeight};">
+            <div class="relative mb-0.5">
+              <div class="a4-img-wrap" style="height: ${cfg.imgHeight}; padding: 2px;">
                 <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
               </div>
               ${isSub ? `
@@ -1066,9 +1109,9 @@
             </div>
           </div>
 
-          <div class="mt-1">
+          <div class="mt-0.5">
             ${isSub && item.syarat_penebusan ? `
-              <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1 py-0.5 font-semibold text-amber-950 leading-tight break-words mb-0.5">
+              <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1 py-0.5 font-semibold text-amber-950 leading-tight break-words">
                 ⚠️ ${escapeHtml(item.syarat_penebusan)}
               </div>
             ` : ''}
@@ -1084,8 +1127,8 @@
 
     return `
       <div class="half-a4-panel">
-        <div>
-          <div class="border-b-2 border-emerald-800 pb-1.5 mb-2 flex items-start justify-between gap-2">
+        <div class="flex-1 flex flex-col justify-between min-h-0">
+          <div class="border-b-2 border-emerald-800 pb-1.5 mb-1.5 flex items-start justify-between gap-2 shrink-0">
             <div>
               <div class="inline-block bg-emerald-800 text-white text-[7.5px] font-bold px-1.5 py-0.5 rounded uppercase leading-tight">
                 Koperasi Desa Merah Putih
@@ -1102,16 +1145,16 @@
                 HARGA &amp; STOK
               </div>
               <p class="text-[8px] text-slate-600 mt-0.5 font-semibold leading-tight">${getTodayIndo()}</p>
-              <p class="text-[8px] font-bold text-emerald-800 leading-tight">Senin–Jumat • 08.00–16.45</p>
+              <p class="text-[8px] font-bold text-emerald-800 leading-tight">${escapeHtml(storeSchedule)}</p>
             </div>
           </div>
 
-          <div class="grid ${cfg.gridClass} items-start">
+          <div class="grid flex-1 items-stretch content-stretch" style="${cfg.gridStyle}">
             ${cardsHtml}
           </div>
         </div>
 
-        <div class="pt-1.5 border-t border-slate-300">
+        <div class="pt-1.5 mt-1.5 border-t border-slate-300 shrink-0">
           ${hasSubsidi ? `
             <div class="bg-amber-50 border border-amber-300 rounded px-1.5 py-1 mb-1 text-[7.5px] text-amber-950 leading-tight">
               <strong>⚠️ SYARAT SUBSIDI:</strong> Wajib bawa KTP / KK asli sesuai kuota. Pupuk Subsidi khusus NIK petani terdaftar e-Alokasi Poktan.
@@ -1137,28 +1180,35 @@
       return;
     }
 
-    const MAX_PER_HALF_A4 = 24;
+    const MAX_PER_HALF_A4 = 28;
     pamphletPages = [];
     for (let i = 0; i < items.length; i += MAX_PER_HALF_A4) {
       pamphletPages.push(items.slice(i, i + MAX_PER_HALF_A4));
     }
 
-    const firstCfg = getHalfA4DensityConfig(pamphletPages[0].length);
-    badge.textContent = `${items.length} Produk • ${pamphletPages.length} Desain Pamflet 1/2 A4 (${firstCfg.label})`;
+    const firstHasSub = pamphletPages[0].some(i => i.jenis_barang === "SUBSIDI");
+    const firstCfg = getHalfA4DensityConfig(pamphletPages[0].length, firstHasSub);
+    badge.textContent = `${items.length} Produk • ${pamphletPages.length} Halaman 1/2 A4 (${firstCfg.label})`;
 
     container.innerHTML = pamphletPages.map((pageItems, pageIdx) => {
-      const halfHtml = buildHalfA4PanelHtml(pageItems, pageIdx, pamphletPages.length);
+      const halfHtml = buildHalfA4PanelHtml(pageItems);
 
       return `
         <div class="a4-sheet-block mb-6">
+          <div class="flex items-center justify-between max-w-[297mm] mx-auto mb-2 px-1 no-print">
+            <span class="bg-slate-800 text-white text-xs font-extrabold px-3 py-1 rounded-lg">
+              📄 Halaman ${pageIdx + 1}/${pamphletPages.length} (${pageItems.length} Produk • Kiri &amp; Kanan Identik)
+            </span>
+            <span class="text-[11px] text-slate-500 font-medium">Label halaman ini hanya pratinjau &amp; tidak ikut tercetak</span>
+          </div>
           <div class="a4-dual-sheet">
             ${halfHtml}
             ${halfHtml}
           </div>
           <div class="flex flex-wrap items-center justify-center gap-3 mt-3 no-print">
-            <span class="text-[11px] font-semibold text-slate-500">Lembar A4 #${pageIdx + 1} (2 Kopi Identik 1/2 A4 siap potong tengah)</span>
+            <span class="text-[11px] font-semibold text-slate-500">Halaman ${pageIdx + 1}/${pamphletPages.length} • 2 Kopi Identik 1/2 A4 siap potong tengah</span>
             <button type="button" onclick="downloadPamphletPng(${pageIdx}, this)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
-              ⬇ Download Gambar Pamflet ${pamphletPages.length > 1 ? `#${pageIdx + 1} ` : ''}1/2 A4 (PNG HD)
+              ⬇ Download Gambar Pamflet ${pamphletPages.length > 1 ? `Hal ${pageIdx + 1} ` : ''}1/2 A4 (PNG HD)
             </button>
           </div>
         </div>
@@ -1166,7 +1216,7 @@
     }).join("");
   }
 
-  // DOWNLOAD PAMFLET 1/2 A4 SEBAGAI GAMBAR PNG HD (1485 x 2100 px = rasio tepat 1/2 A4)
+  // DOWNLOAD PAMFLET 1/2 A4 SEBAGAI GAMBAR PNG HD (1485 x 2100 px = rasio tepat 1/2 A4, tinggi kartu dinamis penuh)
   async function downloadPamphletPng(pageIdx, btnEl) {
     const pageItems = pamphletPages[pageIdx];
     if (!pageItems || pageItems.length === 0) return;
@@ -1208,7 +1258,7 @@
       ctx.font = "500 22px 'Plus Jakarta Sans', sans-serif";
       ctx.fillText("Kp. Selagedang RT 001/003, Kec. Cibeber (Samping SMPN 6 Cibeber)", 52, 152);
 
-      // Header Kanan Badge
+      // Header Kanan Badge (tanpa nomor halaman)
       const badgeLabel = "DAFTAR HARGA & STOK";
       ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
       const bwHeader = ctx.measureText(badgeLabel).width + 36;
@@ -1224,7 +1274,7 @@
       ctx.fillText(getTodayIndo(), W - 52, 114);
       ctx.fillStyle = "#065f46";
       ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("Buka: Senin–Jumat • 08.00–16.45 WIB", W - 52, 146);
+      ctx.fillText("Buka: " + storeSchedule, W - 52, 146);
       ctx.textAlign = "left";
 
       // Garis pembatas header
@@ -1235,67 +1285,44 @@
       ctx.lineTo(W - 52, 182);
       ctx.stroke();
 
-      // Grid Dinamis (1-6: 2 kol, 7-12: 3 kol, 13-20: 4 kol)
+      // Grid Dinamis (1-6: 2 kol, 7-12: 3 kol, 13-28: 4 kol) mengisi penuh ruang hingga footer
       const count = pageItems.length;
       const cols = count <= 6 ? 2 : (count <= 12 ? 3 : 4);
-      const rows = Math.ceil(count / cols);
+      const rows = Math.max(1, Math.ceil(count / cols));
       const hasSubsidi = pageItems.some(i => i.jenis_barang === "SUBSIDI");
 
-      const gridTop = 204;
+      const gridTop = 200;
       const footerTop = hasSubsidi ? 1915 : 1995;
-      const gap = cols === 2 ? 20 : (cols === 3 ? 16 : 12);
+      const availGridH = footerTop - gridTop - 16;
+      const gap = cols === 2 ? 20 : (cols === 3 ? 16 : 11);
       const cardW = (W - 104 - gap * (cols - 1)) / cols;
-      const pad = cols === 2 ? 14 : (cols === 3 ? 12 : 10);
+      const targetRowH = Math.floor((availGridH - gap * (rows - 1)) / rows);
+
+      const pad = cols === 2 ? 14 : (cols === 3 ? 12 : 9);
       const imgW = cardW - pad * 2;
-      const imgH = cols === 2 ? 165 : (cols === 3 ? 132 : 84);
-      const titleSize = cols === 2 ? 22 : (cols === 3 ? 18 : 14.5);
+      const imgH = Math.max(66, Math.min(240, Math.floor(targetRowH * 0.44)));
+      const titleSize = cols === 2 ? 22 : (cols === 3 ? 18 : (rows >= 7 ? 14 : 15));
       const titleLineH = titleSize + 4;
-      const priceSize = cols === 2 ? 26 : (cols === 3 ? 21 : 16.5);
-      const sySize = cols === 2 ? 15.5 : (cols === 3 ? 13.5 : 11);
+      const priceSize = cols === 2 ? 26 : (cols === 3 ? 21 : (rows >= 7 ? 16 : 17.5));
+      const sySize = cols === 2 ? 15.5 : (cols === 3 ? 13.5 : 10.5);
 
       // Preload images
       const loadedImgs = await Promise.all(
         pageItems.map(it => loadProductImageForCanvas(it.foto, it.jenis_barang === "SUBSIDI"))
       );
 
-      // Hitung tinggi tiap kartu secara presisi sesuai kontennya (tidak ada ruang kosong berlebih)
       const cardMeta = pageItems.map((item) => {
         const isSub = item.jenis_barang === "SUBSIDI";
         const isNonTersedia = item.status_stok !== "TERSEDIA";
         ctx.font = `700 ${titleSize}px 'Plus Jakarta Sans', sans-serif`;
         const tLines = wrapTextLines(ctx, item.nama_produk, imgW, 2);
-        let h = pad + imgH + 10 + (tLines.length * titleLineH) + 6 + priceSize + 10;
         let sLines = [];
         if (isSub && item.syarat_penebusan) {
           ctx.font = `600 ${sySize}px 'Plus Jakarta Sans', sans-serif`;
           sLines = wrapTextLines(ctx, "⚠️ " + item.syarat_penebusan, imgW, 3);
-          h += sLines.length * (sySize + 4) + 6;
         }
-        if (isNonTersedia) {
-          h += 22;
-        }
-        h += 8;
-        return { tLines, sLines, cardH: h, isNonTersedia };
+        return { tLines, sLines, isNonTersedia };
       });
-
-      const rowHeights = [];
-      for (let r = 0; r < rows; r++) {
-        let maxH = 0;
-        for (let c = 0; c < cols; c++) {
-          const idx = r * cols + c;
-          if (idx < count && cardMeta[idx].cardH > maxH) {
-            maxH = cardMeta[idx].cardH;
-          }
-        }
-        rowHeights.push(maxH);
-      }
-
-      const rowTops = [];
-      let accY = gridTop;
-      for (let r = 0; r < rows; r++) {
-        rowTops.push(accY);
-        accY += rowHeights[r] + gap;
-      }
 
       for (let i = 0; i < count; i++) {
         const item = pageItems[i];
@@ -1303,8 +1330,8 @@
         const r = Math.floor(i / cols);
         const c = i % cols;
         const cx = 52 + c * (cardW + gap);
-        const cy = rowTops[r];
-        const cardH = rowHeights[r];
+        const cy = gridTop + r * (targetRowH + gap);
+        const cardH = targetRowH;
 
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
@@ -1337,7 +1364,7 @@
 
         const loadedImg = loadedImgs[i];
         if (loadedImg && loadedImg.width > 0 && loadedImg.height > 0) {
-          const iPad = 8;
+          const iPad = 6;
           const ratio = Math.min((imgW - iPad * 2) / loadedImg.width, (imgH - iPad * 2) / loadedImg.height);
           const dw = loadedImg.width * ratio;
           const dh = loadedImg.height * ratio;
@@ -1345,32 +1372,32 @@
         }
 
         if (isSub) {
-          ctx.font = "800 14px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 13px 'Plus Jakarta Sans', sans-serif";
           const bw = ctx.measureText("SUBSIDI").width + 14;
           ctx.fillStyle = "#fbbf24";
-          roundRect(ctx, imgX + 6, imgY + 6, bw, 22, 5);
+          roundRect(ctx, imgX + 6, imgY + 6, bw, 20, 5);
           ctx.fill();
           ctx.fillStyle = "#022c22";
-          ctx.fillText("SUBSIDI", imgX + 13, imgY + 17);
+          ctx.fillText("SUBSIDI", imgX + 13, imgY + 16);
         }
         if (isBelum || isTerbatas || isHabis) {
           const stTxt = isHabis ? "HABIS" : (isBelum ? "BELUM TERSEDIA" : "TERBATAS");
-          ctx.font = "800 13px 'Plus Jakarta Sans', sans-serif";
-          const sw = ctx.measureText(stTxt).width + 14;
+          ctx.font = "800 12px 'Plus Jakarta Sans', sans-serif";
+          const sw = ctx.measureText(stTxt).width + 12;
           ctx.fillStyle = isHabis ? "#dc2626" : (isBelum ? "#0284c7" : "#ea580c");
-          roundRect(ctx, imgX + imgW - sw - 6, imgY + 6, sw, 22, 5);
+          roundRect(ctx, imgX + imgW - sw - 6, imgY + 6, sw, 20, 5);
           ctx.fill();
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(stTxt, imgX + imgW - sw + 1, imgY + 17);
+          ctx.fillText(stTxt, imgX + imgW - sw, imgY + 16);
         }
 
         ctx.fillStyle = "#0f172a";
         ctx.font = `700 ${titleSize}px 'Plus Jakarta Sans', sans-serif`;
-        let textY = imgY + imgH + 10 + titleSize * 0.78;
+        let textY = imgY + imgH + 8 + titleSize * 0.78;
         meta.tLines.forEach((line, lIdx) => {
           ctx.fillText(line, imgX, textY + lIdx * titleLineH);
         });
-        textY += meta.tLines.length * titleLineH + 6;
+        textY += meta.tLines.length * titleLineH + 4;
 
         if (validPrice) {
           const pStr = formatRupiah(item.harga_jual);
@@ -1379,7 +1406,7 @@
           ctx.fillText(pStr, imgX, textY);
           const pw = ctx.measureText(pStr).width;
           ctx.fillStyle = "#64748b";
-          ctx.font = `500 ${Math.max(13, priceSize - 8)}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.font = `500 ${Math.max(12, priceSize - 7)}px 'Plus Jakarta Sans', sans-serif`;
           ctx.fillText(" " + (item.satuan || ""), imgX + pw + 4, textY + 2);
         } else {
           ctx.fillStyle = "#94a3b8";
@@ -1387,21 +1414,23 @@
           ctx.fillText("-", imgX, textY);
         }
 
-        let curBottomY = textY + priceSize * 0.5 + 8;
+        // Bagian bawah kartu (syarat / status non-tersedia) menempel rapi di bawah kartu
+        let bottomAnchor = cy + cardH - pad - 4;
+        if (meta.isNonTersedia) {
+          ctx.fillStyle = isHabis ? "#dc2626" : (isBelum ? "#0369a1" : "#ea580c");
+          ctx.font = `700 ${cols === 4 ? 12 : 14}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.fillText("● " + item.status_stok, imgX, bottomAnchor);
+          bottomAnchor -= (cols === 4 ? 16 : 20);
+        }
 
         if (isSub && meta.sLines.length > 0) {
           ctx.fillStyle = "#78350f";
           ctx.font = `600 ${sySize}px 'Plus Jakarta Sans', sans-serif`;
+          const totalSyH = (meta.sLines.length - 1) * (sySize + 3);
+          const startSyY = bottomAnchor - totalSyH;
           meta.sLines.forEach((sl, sIdx) => {
-            ctx.fillText(sl, imgX, curBottomY + sIdx * (sySize + 4));
+            ctx.fillText(sl, imgX, startSyY + sIdx * (sySize + 3));
           });
-          curBottomY += meta.sLines.length * (sySize + 4) + 6;
-        }
-
-        if (meta.isNonTersedia) {
-          ctx.fillStyle = isHabis ? "#dc2626" : (isBelum ? "#0369a1" : "#ea580c");
-          ctx.font = `700 ${cols === 4 ? 13 : 14.5}px 'Plus Jakarta Sans', sans-serif`;
-          ctx.fillText("● " + item.status_stok, imgX, curBottomY + 4);
         }
 
         ctx.restore();
@@ -1426,7 +1455,7 @@
 
         ctx.fillStyle = "#78350f";
         ctx.font = "700 17px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillText("⚠️ KETENTUAN SUBSIDI: Wajib membawa KTP / KK asli sesuai kuota pemerintah yang berlaku.", 68, footerTop + 33);
+        ctx.fillText("⚠️ KETENTUAN SUBSIDI: Wajib bawa KTP / KK asli sesuai kuota pemerintah yang berlaku.", 68, footerTop + 33);
         ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
         ctx.fillText("Khusus Pupuk Subsidi (Urea & NPK Phonska) hanya dilayani bagi NIK petani yang terdaftar di e-Alokasi Poktan.", 68, footerTop + 57);
       }
@@ -1474,7 +1503,7 @@
     let text = "*UPDATE HARGA & STOK GERAI KDKMP SELAGEDANG*\n";
     text += `📅 _${getTodayIndo()}_\n`;
     text += "📍 Kp. Selagedang RT 001/003 (Gigireun SMPN 6 Cibeber)\n";
-    text += "⏰ Buka: Senén–Jumaah (08.00–16.45 WIB)\n";
+    text += `⏰ Buka: ${storeSchedule}\n`;
     text += "------------------------------------\n\n";
 
     const getWaStokLabel = (st) => {
@@ -1591,6 +1620,37 @@
   function toggleSyaratField() {
     const jenis = document.getElementById("f_jenis").value;
     document.getElementById("syaratWrapper").classList.toggle("hidden", jenis !== "SUBSIDI");
+  }
+
+  async function saveJadwalBuka() {
+    const val = document.getElementById("f_jadwal_buka").value.trim();
+    if (!val) return alert("Isi jadwal operasional terlebih dahulu!");
+
+    const btn = document.getElementById("btnSaveJadwal");
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "SAVE_JADWAL", pin: verifiedPin, jadwal_buka: val })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        storeSchedule = val;
+        updateScheduleUI();
+        renderAll();
+        alert(json.message || "Jadwal operasional berhasil diperbarui!");
+      } else {
+        alert("Gagal menyimpan jadwal: " + json.message);
+      }
+    } catch (err) {
+      alert("Error saat menyimpan jadwal: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Simpan Jadwal";
+    }
   }
 
   async function submitProduk(e) {
