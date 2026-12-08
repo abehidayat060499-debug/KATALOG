@@ -19,7 +19,7 @@
     .story-canvas {
       width: 360px;
       min-height: 640px;
-      background: linear-gradient(165deg, #064e3b 0%, #065f46 38%, #f8fafc 38.5%);
+      background: linear-gradient(165deg, #064e3b 0%, #065f46 36%, #f8fafc 36.5%);
       position: relative;
       box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -89,27 +89,43 @@
       word-break: break-word;
     }
 
-    .a4-sheet {
-      width: 210mm;
-      height: 297mm;
+    /* Lembar A4 Landscape isi 2 Pamflet (masing-masing 1/2 A4 = 148.5mm x 210mm) */
+    .a4-dual-sheet {
+      width: 297mm;
+      height: 210mm;
       background: #ffffff;
       margin: 0 auto 20px auto;
-      padding: 9mm 10mm;
       box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       position: relative;
       box-sizing: border-box;
       overflow: hidden;
     }
-    @media (max-width: 820px) {
+    .half-a4-panel {
+      width: 148.5mm;
+      height: 210mm;
+      padding: 6mm 7mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+    }
+    .half-a4-panel:first-child {
+      border-right: 1px dashed #94a3b8;
+    }
+    @media (max-width: 1150px) {
       .a4-wrapper { overflow-x: auto; padding-bottom: 16px; }
     }
     @media print {
       @page {
-        size: A4 portrait;
+        size: A4 landscape;
         margin: 0;
       }
       html, body {
-        width: 210mm;
+        width: 297mm;
         height: auto;
         margin: 0 !important;
         padding: 0 !important;
@@ -126,19 +142,22 @@
         padding: 0 !important;
         overflow: visible !important;
       }
-      .a4-sheet {
-        width: 210mm !important;
-        height: 297mm !important;
+      .a4-sheet-block {
         margin: 0 !important;
-        padding: 8mm 9mm !important;
-        box-shadow: none !important;
-        border: none !important;
+        padding: 0 !important;
         page-break-after: always;
         break-after: page;
       }
-      .a4-sheet:last-child {
+      .a4-sheet-block:last-child {
         page-break-after: auto;
         break-after: auto;
+      }
+      .a4-dual-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
       }
       .a4-card {
         break-inside: avoid !important;
@@ -196,7 +215,7 @@
           📱 Story WA (9:16)
         </button>
         <button type="button" onclick="switchTab('a4')" id="tab-a4" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
-          🖨 Pamflet A4
+          🖨 Pamflet 1/2 A4 (2-in-1)
         </button>
         <button type="button" onclick="switchTab('wa')" id="tab-wa" class="flex-1 sm:flex-none text-xs font-bold px-3.5 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
           💬 Teks Broadcast WA
@@ -221,18 +240,18 @@
       <div id="storyContainer" class="flex flex-wrap justify-center gap-6"></div>
     </section>
 
-    <!-- VIEW 2: PAMFLET A4 (DINAMIS HINGGA MAKS 30 PRODUK / HALAMAN) -->
+    <!-- VIEW 2: PAMFLET 1/2 A4 (2 IN 1 A4 LANDSCAPE + DOWNLOAD PNG) -->
     <section id="view-a4" class="hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl no-print">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="font-bold text-emerald-950 text-sm">Layout Selembaran / Poster Katalog Ukuran A4</h2>
+            <h2 class="font-bold text-emerald-950 text-sm">Pamflet Katalog 1/2 A4 (Otomatis 2 Pamflet per Lembar A4)</h2>
             <span id="a4DensityBadge" class="bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Auto-Fit</span>
           </div>
-          <p class="text-xs text-emerald-700 mt-0.5">Ukuran kotak produk otomatis menyesuaikan jumlah barang (muat 1 hingga maks. 30 item per lembar A4).</p>
+          <p class="text-xs text-emerald-700 mt-0.5">Siap cetak 2 pamflet dalam 1 kertas A4 (tinggal potong tengah) atau unduh sebagai gambar PNG HD.</p>
         </div>
         <button type="button" onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
-          🖨 Cetak / Simpan PDF A4
+          🖨 Cetak / Simpan PDF (2-in-1 A4)
         </button>
       </div>
 
@@ -545,7 +564,7 @@
                 ${isBelum ? `<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-800 text-[7.5px] font-bold">BELUM TERSEDIA</span>` : ''}
                 ${isTerbatas ? `<span class="px-1 py-0.5 rounded bg-orange-100 text-orange-700 text-[7.5px] font-bold">TERBATAS</span>` : ''}
                 ${isHabis ? `<span class="px-1 py-0.5 rounded bg-red-600 text-white text-[7.5px] font-bold">HABIS</span>` : ''}
-                ${isSub && item.syarat_penebusan ? `<span class="text-[8px] font-semibold text-amber-900 truncate">⚠️ ${escapeHtml(item.syarat_penebusan)}</span>` : ''}
+                ${isSub && item.syarat_penebusan ? `<span class="text-[8px] font-semibold text-amber-900 leading-tight break-words">⚠️ ${escapeHtml(item.syarat_penebusan)}</span>` : ''}
               </div>
             </div>
           </div>
@@ -716,9 +735,9 @@
       ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
       ctx.fillText("Buka Senin-Jumat • 08.00–16.45 WIB", 48, 184);
 
-      const startY = 222;
-      const cardGap = 14;
-      const cardH = 182;
+      const startY = 216;
+      const cardGap = 12;
+      const cardH = 185;
 
       for (let i = 0; i < group.length; i++) {
         const item = group[i];
@@ -745,7 +764,7 @@
         roundRect(ctx, 48, cy, W - 96, cardH, 18);
         ctx.stroke();
 
-        const imgBoxSize = 138;
+        const imgBoxSize = 136;
         const imgBoxX = 68;
         const imgBoxY = cy + (cardH - imgBoxSize) / 2;
         ctx.fillStyle = "#ffffff";
@@ -767,12 +786,12 @@
           ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
         }
 
-        const textX = imgBoxX + imgBoxSize + 22;
+        const textX = imgBoxX + imgBoxSize + 20;
         const rightEdge = W - 68;
         const maxTextW = rightEdge - textX;
 
-        // Top row: Nama Produk (kiri) + Harga/Satuan (kanan)
-        const topLineY = cy + 36;
+        // Baris 1: Nama Produk (kiri) + Harga/Satuan (kanan)
+        const topLineY = cy + 32;
         let priceStr = "-";
         let satuanStr = "";
         if (validPrice) {
@@ -780,101 +799,98 @@
           satuanStr = item.satuan ? " " + item.satuan : "";
         }
 
-        ctx.font = "800 31px 'Plus Jakarta Sans', sans-serif";
+        ctx.font = "800 30px 'Plus Jakarta Sans', sans-serif";
         const hargaW = ctx.measureText(priceStr).width;
-        ctx.font = "600 21px 'Plus Jakarta Sans', sans-serif";
+        ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
         const satuanW = satuanStr ? ctx.measureText(satuanStr).width : 0;
         const rightPriceBlockW = hargaW + satuanW + 12;
 
-        // Draw price on right
         if (validPrice) {
           ctx.fillStyle = "#065f46";
-          ctx.font = "800 31px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 30px 'Plus Jakarta Sans', sans-serif";
           ctx.fillText(priceStr, rightEdge - rightPriceBlockW + 12, topLineY);
 
           if (satuanStr) {
             ctx.fillStyle = "#64748b";
-            ctx.font = "600 21px 'Plus Jakarta Sans', sans-serif";
+            ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
             ctx.fillText(satuanStr, rightEdge - satuanW, topLineY + 2);
           }
         } else {
           ctx.fillStyle = "#94a3b8";
-          ctx.font = "700 30px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "700 28px 'Plus Jakarta Sans', sans-serif";
           ctx.fillText("-", rightEdge - 18, topLineY);
         }
 
-        // Draw product title on left
         const titleMaxW = Math.max(180, maxTextW - rightPriceBlockW - 8);
         ctx.fillStyle = "#0f172a";
-        ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+        ctx.font = "700 25px 'Plus Jakarta Sans', sans-serif";
         const titleLines = wrapTextLines(ctx, item.nama_produk, titleMaxW, 2);
         titleLines.forEach((line, lIdx) => {
-          ctx.fillText(line, textX, topLineY + lIdx * 31);
+          ctx.fillText(line, textX, topLineY + lIdx * 29);
         });
 
-        // Bottom row: Badges + Syarat subsidi
-        const metaY = cy + 124;
+        // Baris 2: Badges
+        const hasSyarat = isSub && Boolean(item.syarat_penebusan);
+        const badgeY = hasSyarat ? (cy + 86) : (cy + 114);
         let badgeX = textX;
 
         if (isSub) {
-          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 16px 'Plus Jakarta Sans', sans-serif";
           const bText = "SUBSIDI";
-          const bw = ctx.measureText(bText).width + 20;
+          const bw = ctx.measureText(bText).width + 18;
           ctx.fillStyle = "#fbbf24";
-          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          roundRect(ctx, badgeX, badgeY - 12, bw, 25, 6);
           ctx.fill();
           ctx.fillStyle = "#022c22";
-          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          ctx.fillText(bText, badgeX + 9, badgeY + 1);
           badgeX += bw + 8;
         }
 
         if (isBelum) {
-          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 16px 'Plus Jakarta Sans', sans-serif";
           const bText = "BELUM TERSEDIA";
-          const bw = ctx.measureText(bText).width + 20;
+          const bw = ctx.measureText(bText).width + 18;
           ctx.fillStyle = "#e0f2fe";
-          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          roundRect(ctx, badgeX, badgeY - 12, bw, 25, 6);
           ctx.fill();
           ctx.fillStyle = "#075985";
-          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          ctx.fillText(bText, badgeX + 9, badgeY + 1);
           badgeX += bw + 8;
         }
 
         if (isTerbatas) {
-          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 16px 'Plus Jakarta Sans', sans-serif";
           const bText = "TERBATAS";
-          const bw = ctx.measureText(bText).width + 20;
+          const bw = ctx.measureText(bText).width + 18;
           ctx.fillStyle = "#ffedd5";
-          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          roundRect(ctx, badgeX, badgeY - 12, bw, 25, 6);
           ctx.fill();
           ctx.fillStyle = "#c2410c";
-          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          ctx.fillText(bText, badgeX + 9, badgeY + 1);
           badgeX += bw + 8;
         }
 
         if (isHabis) {
-          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 16px 'Plus Jakarta Sans', sans-serif";
           const bText = "HABIS";
-          const bw = ctx.measureText(bText).width + 20;
+          const bw = ctx.measureText(bText).width + 18;
           ctx.fillStyle = "#dc2626";
-          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          roundRect(ctx, badgeX, badgeY - 12, bw, 25, 6);
           ctx.fill();
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          ctx.fillText(bText, badgeX + 9, badgeY + 1);
           badgeX += bw + 8;
         }
 
-        if (isSub && item.syarat_penebusan) {
-          const availSyaratW = rightEdge - badgeX;
-          if (availSyaratW > 90) {
-            ctx.fillStyle = "#78350f";
-            ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
-            ctx.fillText("⚠️ " + item.syarat_penebusan, badgeX, metaY + 1, availSyaratW);
-          } else {
-            ctx.fillStyle = "#78350f";
-            ctx.font = "600 17px 'Plus Jakarta Sans', sans-serif";
-            ctx.fillText("⚠️ " + item.syarat_penebusan, textX, metaY + 30, maxTextW);
-          }
+        // Baris 3: Syarat penuh (wrap hingga 2 baris penuh selebar kartu tanpa terpotong)
+        if (hasSyarat) {
+          ctx.fillStyle = "#78350f";
+          ctx.font = "600 17px 'Plus Jakarta Sans', sans-serif";
+          const syaratFull = "⚠️ " + item.syarat_penebusan;
+          const syaratLines = wrapTextLines(ctx, syaratFull, maxTextW, 2);
+          syaratLines.forEach((sLine, sIdx) => {
+            ctx.fillText(sLine, textX, cy + 125 + sIdx * 22);
+          });
         }
 
         ctx.restore();
@@ -946,48 +962,154 @@
     modal.classList.remove("hidden");
   }
 
-  // 2. RENDER PAMFLET A4 DINAMIS (AUTO-SCALING HINGGA MAKS 30 PRODUK PER HALAMAN)
-  function getA4DensityConfig(pageCount) {
-    if (pageCount <= 9) {
-      // Mode Lega: 3 kolom x maks 3 baris (cocok 1-9 produk)
+  let pamphletPages = [];
+
+  // 2. RENDER PAMFLET 1/2 A4 (2 PAMFLET BERDAMPINGAN PER LEMBAR A4 LANDSCAPE + DOWNLOAD PNG)
+  function getHalfA4DensityConfig(pageCount) {
+    if (pageCount <= 6) {
+      // Mode Lega: 2 kolom x 3 baris (cocok 1-6 produk per 1/2 A4)
       return {
-        label: "Mode Lega (3 Kolom • 1–9 Item)",
-        gridClass: "grid-cols-3 gap-3",
-        cardPad: "p-2.5",
-        imgHeight: "108px",
-        titleClass: "text-xs leading-snug",
-        priceClass: "text-sm",
-        satuanClass: "text-[10px]",
-        metaClass: "text-[9px] mt-1.5",
-        badgeClass: "text-[8px] px-2 py-0.5"
-      };
-    } else if (pageCount <= 16) {
-      // Mode Sedang: 4 kolom x maks 4 baris (cocok 10-16 produk)
-      return {
-        label: "Mode Sedang (4 Kolom • 10–16 Item)",
-        gridClass: "grid-cols-4 gap-2",
+        label: "Mode Lega (2 Kolom • 1–6 Item)",
+        gridClass: "grid-cols-2 gap-2",
         cardPad: "p-2",
-        imgHeight: "74px",
-        titleClass: "text-[10.5px] leading-tight",
+        imgHeight: "64px",
+        titleClass: "text-[10px] leading-snug",
         priceClass: "text-xs",
-        satuanClass: "text-[9px]",
+        satuanClass: "text-[8.5px]",
         metaClass: "text-[8px] mt-1",
         badgeClass: "text-[7px] px-1.5 py-0.5"
       };
-    } else {
-      // Mode Padat: 5 kolom x maks 6 baris (cocok 17-30 produk dalam 1 A4 penuh)
+    } else if (pageCount <= 12) {
+      // Mode Sedang: 3 kolom x 4 baris (cocok 7-12 produk per 1/2 A4)
       return {
-        label: "Mode Padat (5 Kolom • Maks. 30 Item/Hal)",
-        gridClass: "grid-cols-5 gap-1.5",
+        label: "Mode Sedang (3 Kolom • 7–12 Item)",
+        gridClass: "grid-cols-3 gap-1.5",
         cardPad: "p-1.5",
-        imgHeight: "50px",
-        titleClass: "text-[9px] leading-tight",
-        priceClass: "text-[11px]",
-        satuanClass: "text-[8px]",
-        metaClass: "text-[7.5px] mt-1",
+        imgHeight: "46px",
+        titleClass: "text-[8.5px] leading-tight",
+        priceClass: "text-[10.5px]",
+        satuanClass: "text-[7.5px]",
+        metaClass: "text-[7px] mt-0.5",
         badgeClass: "text-[6.5px] px-1 py-0.5"
       };
+    } else {
+      // Mode Padat: 4 kolom x 5 baris (maks 20 produk per 1/2 A4)
+      return {
+        label: "Mode Padat (4 Kolom • Maks. 20 Item)",
+        gridClass: "grid-cols-4 gap-1",
+        cardPad: "p-1",
+        imgHeight: "34px",
+        titleClass: "text-[7.5px] leading-tight",
+        priceClass: "text-[9.5px]",
+        satuanClass: "text-[7px]",
+        metaClass: "text-[6.5px] mt-0.5",
+        badgeClass: "text-[6px] px-1 py-0.5"
+      };
     }
+  }
+
+  function buildHalfA4PanelHtml(pageItems, pageIdx, totalPages) {
+    const cfg = getHalfA4DensityConfig(pageItems.length);
+    const hasSubsidi = pageItems.some(i => i.jenis_barang === "SUBSIDI");
+
+    const cardsHtml = pageItems.map(item => {
+      const isSub = item.jenis_barang === "SUBSIDI";
+      const isHabis = item.status_stok === "HABIS";
+      const isBelum = item.status_stok === "BELUM TERSEDIA";
+      const validPrice = hasValidHarga(item.harga_jual);
+      const imgSrc = item.foto || getPlaceholderSvg(isSub);
+
+      return `
+        <div class="a4-card border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-md ${cfg.cardPad} flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}">
+          <div>
+            <div class="relative mb-1">
+              <div class="a4-img-wrap" style="height: ${cfg.imgHeight};">
+                <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
+              </div>
+              ${isSub ? `
+                <span class="absolute top-0.5 left-0.5 bg-amber-400 text-emerald-950 ${cfg.badgeClass} font-extrabold rounded leading-none">
+                  SUBSIDI
+                </span>
+              ` : ''}
+              ${isBelum ? `
+                <span class="absolute top-0.5 right-0.5 bg-sky-600 text-white ${cfg.badgeClass} font-extrabold rounded leading-none">
+                  BELUM TERSEDIA
+                </span>
+              ` : (item.status_stok === 'TERBATAS' ? `
+                <span class="absolute top-0.5 right-0.5 bg-orange-500 text-white ${cfg.badgeClass} font-extrabold rounded leading-none">
+                  TERBATAS
+                </span>
+              ` : '')}
+              ${isHabis ? `<span class="absolute inset-0 bg-slate-900/55 text-white font-extrabold text-[8px] flex items-center justify-center rounded">HABIS</span>` : ''}
+            </div>
+            <h4 class="font-bold text-slate-900 ${cfg.titleClass} break-words">${escapeHtml(item.nama_produk)}</h4>
+            <div class="mt-0.5">
+              ${validPrice ? `
+                <div class="font-extrabold text-emerald-800 ${cfg.priceClass} leading-tight">
+                  ${formatRupiah(item.harga_jual)} <span class="${cfg.satuanClass} font-normal text-slate-500">${escapeHtml(item.satuan)}</span>
+                </div>
+              ` : `
+                <div class="font-bold text-slate-400 ${cfg.priceClass} leading-tight">-</div>
+              `}
+            </div>
+          </div>
+
+          <div class="space-y-0.5">
+            ${isSub && item.syarat_penebusan ? `
+              <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1 py-0.5 font-semibold text-amber-950 leading-tight break-words">
+                ⚠️ ${escapeHtml(item.syarat_penebusan)}
+              </div>
+            ` : ''}
+            <div class="${cfg.metaClass} font-bold leading-none ${isHabis ? 'text-red-600' : (isBelum ? 'text-sky-700' : (item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700'))}">
+              ● ${escapeHtml(item.status_stok)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="half-a4-panel">
+        <div>
+          <div class="border-b-2 border-emerald-800 pb-1.5 mb-2 flex items-start justify-between gap-2">
+            <div>
+              <div class="inline-block bg-emerald-800 text-white text-[7.5px] font-bold px-1.5 py-0.5 rounded uppercase leading-tight">
+                Koperasi Desa Merah Putih
+              </div>
+              <h1 class="text-base font-extrabold text-emerald-950 leading-tight mt-0.5">
+                KDKMP SELAGEDANG
+              </h1>
+              <p class="text-[8px] text-slate-600 leading-tight">
+                Kp. Selagedang RT 001/003, Kec. Cibeber
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="inline-block bg-amber-400 text-emerald-950 font-extrabold text-[8.5px] px-2 py-0.5 rounded leading-tight">
+                HARGA &amp; STOK ${totalPages > 1 ? `(${pageIdx + 1}/${totalPages})` : ''}
+              </div>
+              <p class="text-[8px] text-slate-600 mt-0.5 font-semibold leading-tight">${getTodayIndo()}</p>
+              <p class="text-[8px] font-bold text-emerald-800 leading-tight">Senin–Jumat • 08.00–16.45</p>
+            </div>
+          </div>
+
+          <div class="grid ${cfg.gridClass}">
+            ${cardsHtml}
+          </div>
+        </div>
+
+        <div class="pt-1.5 border-t border-slate-300">
+          ${hasSubsidi ? `
+            <div class="bg-amber-50 border border-amber-300 rounded px-1.5 py-1 mb-1 text-[7.5px] text-amber-950 leading-tight">
+              <strong>⚠️ SYARAT SUBSIDI:</strong> Wajib bawa KTP / KK asli sesuai kuota. Pupuk Subsidi khusus NIK petani terdaftar e-Alokasi Poktan.
+            </div>
+          ` : ''}
+          <div class="flex justify-between items-center text-[7.5px] text-slate-500 leading-tight">
+            <span>*Harga &amp; stok dapat berubah sewaktu-waktu.</span>
+            <span class="font-bold text-emerald-900">Gerai Ritel KDKMP Selagedang</span>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function renderA4Pages(items) {
@@ -995,127 +1117,326 @@
     const badge = document.getElementById("a4DensityBadge");
 
     if (items.length === 0) {
+      pamphletPages = [];
       badge.textContent = "0 Produk";
       container.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-xs text-slate-500">Tidak ada produk yang sesuai filter untuk dicetak.</div>`;
       return;
     }
 
-    const MAX_PER_PAGE = 30;
-    const pages = [];
-    for (let i = 0; i < items.length; i += MAX_PER_PAGE) {
-      pages.push(items.slice(i, i + MAX_PER_PAGE));
+    const MAX_PER_HALF_A4 = 20;
+    pamphletPages = [];
+    for (let i = 0; i < items.length; i += MAX_PER_HALF_A4) {
+      pamphletPages.push(items.slice(i, i + MAX_PER_HALF_A4));
     }
 
-    const firstCfg = getA4DensityConfig(pages[0].length);
-    badge.textContent = `${items.length} Produk • ${pages.length} Hal A4 (${firstCfg.label})`;
+    const firstCfg = getHalfA4DensityConfig(pamphletPages[0].length);
+    badge.textContent = `${items.length} Produk • ${pamphletPages.length} Pamflet 1/2 A4 (${firstCfg.label})`;
 
-    container.innerHTML = pages.map((pageItems, pageIdx) => {
-      const cfg = getA4DensityConfig(pageItems.length);
-      const hasSubsidi = pageItems.some(i => i.jenis_barang === "SUBSIDI");
+    // Jika hanya 1 bagian pamflet (<= 20 produk), duplikasi kiri-kanan dalam 1 lembar A4 agar sekali print langsung jadi 2 pamflet siap potong!
+    // Jika lebih dari 1 bagian, pasangkan 2 pamflet per lembar A4 Landscape.
+    let sheetPairs = [];
+    if (pamphletPages.length === 1) {
+      sheetPairs.push([
+        { items: pamphletPages[0], idx: 0 },
+        { items: pamphletPages[0], idx: 0 }
+      ]);
+    } else {
+      for (let i = 0; i < pamphletPages.length; i += 2) {
+        const left = { items: pamphletPages[i], idx: i };
+        const right = pamphletPages[i + 1]
+          ? { items: pamphletPages[i + 1], idx: i + 1 }
+          : { items: pamphletPages[i], idx: i };
+        sheetPairs.push([left, right]);
+      }
+    }
 
-      const cardsHtml = pageItems.map(item => {
-        const isSub = item.jenis_barang === "SUBSIDI";
-        const isHabis = item.status_stok === "HABIS";
-        const isBelum = item.status_stok === "BELUM TERSEDIA";
-        const validPrice = hasValidHarga(item.harga_jual);
-        const imgSrc = item.foto || getPlaceholderSvg(isSub);
+    container.innerHTML = sheetPairs.map((pair, sheetIdx) => {
+      const leftHtml = buildHalfA4PanelHtml(pair[0].items, pair[0].idx, pamphletPages.length);
+      const rightHtml = buildHalfA4PanelHtml(pair[1].items, pair[1].idx, pamphletPages.length);
 
-        return `
-          <div class="a4-card border ${isSub ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-white'} rounded-lg ${cfg.cardPad} flex flex-col justify-between ${isHabis ? 'opacity-60' : ''}">
-            <div>
-              <div class="relative mb-1.5">
-                <div class="a4-img-wrap" style="height: ${cfg.imgHeight};">
-                  <img src="${imgSrc}" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
-                </div>
-                ${isSub ? `
-                  <span class="absolute top-1 left-1 bg-amber-400 text-emerald-950 ${cfg.badgeClass} font-extrabold rounded leading-none shadow-xs">
-                    SUBSIDI
-                  </span>
-                ` : ''}
-                ${isBelum ? `
-                  <span class="absolute top-1 right-1 bg-sky-600 text-white ${cfg.badgeClass} font-extrabold rounded leading-none shadow-xs">
-                    BELUM TERSEDIA
-                  </span>
-                ` : (item.status_stok === 'TERBATAS' ? `
-                  <span class="absolute top-1 right-1 bg-orange-500 text-white ${cfg.badgeClass} font-extrabold rounded leading-none shadow-xs">
-                    TERBATAS
-                  </span>
-                ` : '')}
-                ${isHabis ? `<span class="absolute inset-0 bg-slate-900/55 text-white font-extrabold text-[10px] flex items-center justify-center rounded-md">HABIS</span>` : ''}
-              </div>
-              <h4 class="font-bold text-slate-900 ${cfg.titleClass} break-words">${escapeHtml(item.nama_produk)}</h4>
-              <div class="mt-0.5">
-                ${validPrice ? `
-                  ${hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual) ? `<div class="text-[8px] text-slate-400 line-through leading-none">${formatRupiah(item.harga_normal)}</div>` : ''}
-                  <div class="font-extrabold text-emerald-800 ${cfg.priceClass} leading-tight">
-                    ${formatRupiah(item.harga_jual)} <span class="${cfg.satuanClass} font-normal text-slate-500">${escapeHtml(item.satuan)}</span>
-                  </div>
-                ` : `
-                  <div class="font-bold text-slate-400 ${cfg.priceClass} leading-tight">-</div>
-                `}
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              ${isSub && item.syarat_penebusan ? `
-                <div class="${cfg.metaClass} bg-amber-100/85 border border-amber-300 rounded px-1.5 py-0.5 font-semibold text-amber-950 leading-tight">
-                  ⚠️ ${escapeHtml(item.syarat_penebusan)}
-                </div>
-              ` : ''}
-              <div class="${cfg.metaClass} font-bold leading-none ${isHabis ? 'text-red-600' : (isBelum ? 'text-sky-700' : (item.status_stok === 'TERBATAS' ? 'text-orange-600' : 'text-emerald-700'))}">
-                ● ${escapeHtml(item.status_stok)}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      const downloadBtns = pamphletPages.length === 1
+        ? `<button type="button" onclick="downloadPamphletPng(0, this)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
+             ⬇ Download Gambar Pamflet 1/2 A4 (PNG HD)
+           </button>`
+        : pair.map((p, sideIdx) => `
+            <button type="button" onclick="downloadPamphletPng(${p.idx}, this)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
+              ⬇ Download PNG Pamflet ${p.idx + 1} (${sideIdx === 0 ? 'Kiri' : 'Kanan'})
+            </button>
+          `).join("");
 
       return `
-        <div class="a4-sheet flex flex-col justify-between">
-          <div>
-            <!-- Header Pamflet A4 -->
-            <div class="border-b-2 border-emerald-800 pb-2 mb-2.5 flex items-center justify-between gap-4">
-              <div>
-                <div class="inline-block bg-emerald-800 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase mb-1 leading-tight">
-                  Koperasi Desa / Kelurahan Merah Putih
-                </div>
-                <h1 class="text-xl font-extrabold text-emerald-950 leading-tight">
-                  KDKMP SELAGEDANG
-                </h1>
-                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">
-                  Kp. Selagedang RT 001/003, Desa Selagedang, Kec. Cibeber (Samping SMPN 6 Cibeber)
-                </p>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="inline-block bg-amber-400 text-emerald-950 font-extrabold text-[11px] px-2.5 py-1 rounded-md leading-tight">
-                  DAFTAR HARGA &amp; STOK ${pages.length > 1 ? `(HAL ${pageIdx + 1}/${pages.length})` : ''}
-                </div>
-                <p class="text-[9.5px] text-slate-600 mt-1 font-semibold leading-tight">Update: ${getTodayIndo()}</p>
-                <p class="text-[9.5px] font-bold text-emerald-800 mt-0.5 leading-tight">Buka: Senin–Jumat (08.00–16.45 WIB)</p>
-              </div>
-            </div>
-
-            <!-- Grid Produk Dinamis (1-9: 3 col, 10-16: 4 col, 17-30: 5 col) -->
-            <div class="grid ${cfg.gridClass}">
-              ${cardsHtml}
-            </div>
+        <div class="a4-sheet-block mb-6">
+          <div class="a4-dual-sheet">
+            ${leftHtml}
+            ${rightHtml}
           </div>
-
-          <!-- Footer Ketentuan Subsidi & Info -->
-          <div class="pt-2 border-t border-slate-300">
-            ${hasSubsidi ? `
-              <div class="bg-amber-50 border border-amber-300 rounded-md px-2 py-1.5 mb-1.5 text-[9px] text-amber-950 leading-snug">
-                <strong>⚠️ KETENTUAN PENEBUSAN BARANG SUBSIDI:</strong> Pembelian komoditas bersubsidi wajib membawa identitas asli (KTP / KK) sesuai kuota pemerintah yang berlaku. Khusus Pupuk Subsidi (Urea &amp; NPK Phonska) hanya dilayani bagi NIK petani yang terdaftar di e-Alokasi Poktan.
-              </div>
-            ` : ''}
-            <div class="flex justify-between items-center text-[9px] text-slate-500 leading-tight">
-              <span>*Harga dan ketersediaan stok dapat berubah sewaktu-waktu mengikuti pasokan gudang.</span>
-              <span class="font-bold text-emerald-900">Gerai Ritel KDKMP Selagedang Cibeber</span>
-            </div>
+          <div class="flex flex-wrap items-center justify-center gap-3 mt-3 no-print">
+            <span class="text-[11px] font-semibold text-slate-500">Lembar A4 #${sheetIdx + 1} (Garis putus-putus tengah = batas potong 2 pamflet)</span>
+            ${downloadBtns}
           </div>
         </div>
       `;
     }).join("");
+  }
+
+  // DOWNLOAD PAMFLET 1/2 A4 SEBAGAI GAMBAR PNG HD (1485 x 2100 px = rasio tepat 1/2 A4)
+  async function downloadPamphletPng(pageIdx, btnEl) {
+    const pageItems = pamphletPages[pageIdx];
+    if (!pageItems || pageItems.length === 0) return;
+
+    const originalText = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = "Membuat Foto Pamflet HD...";
+
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const W = 1485;
+      const H = 2100;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Background putih bersih
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      ctx.fillStyle = "#065f46";
+      roundRect(ctx, 52, 46, 330, 36, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 18px 'Plus Jakarta Sans', sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText("KOPERASI DESA MERAH PUTIH", 66, 64);
+
+      ctx.fillStyle = "#022c22";
+      ctx.font = "800 44px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("KDKMP SELAGEDANG", 52, 114);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "500 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Kp. Selagedang RT 001/003, Kec. Cibeber (Samping SMPN 6 Cibeber)", 52, 152);
+
+      // Header Kanan Badge
+      const badgeLabel = pamphletPages.length > 1
+        ? `DAFTAR HARGA & STOK (${pageIdx + 1}/${pamphletPages.length})`
+        : "DAFTAR HARGA & STOK";
+      ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
+      const bwHeader = ctx.measureText(badgeLabel).width + 36;
+      ctx.fillStyle = "#fbbf24";
+      roundRect(ctx, W - 52 - bwHeader, 46, bwHeader, 44, 10);
+      ctx.fill();
+      ctx.fillStyle = "#022c22";
+      ctx.fillText(badgeLabel, W - 52 - bwHeader + 18, 68);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 21px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(getTodayIndo(), W - 52, 114);
+      ctx.fillStyle = "#065f46";
+      ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Buka: Senin–Jumat • 08.00–16.45 WIB", W - 52, 146);
+      ctx.textAlign = "left";
+
+      // Garis pembatas header
+      ctx.strokeStyle = "#065f46";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(52, 182);
+      ctx.lineTo(W - 52, 182);
+      ctx.stroke();
+
+      // Grid Dinamis (1-6: 2 kol, 7-12: 3 kol, 13-20: 4 kol)
+      const count = pageItems.length;
+      const cols = count <= 6 ? 2 : (count <= 12 ? 3 : 4);
+      const rows = Math.ceil(count / cols);
+      const hasSubsidi = pageItems.some(i => i.jenis_barang === "SUBSIDI");
+
+      const gridTop = 204;
+      const footerTop = hasSubsidi ? 1915 : 1995;
+      const availGridH = footerTop - gridTop - 16;
+      const gap = cols === 2 ? 22 : (cols === 3 ? 16 : 12);
+      const cardW = (W - 104 - gap * (cols - 1)) / cols;
+      const cardH = Math.min(540, (availGridH - gap * (rows - 1)) / rows);
+
+      for (let i = 0; i < count; i++) {
+        const item = pageItems[i];
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const cx = 52 + c * (cardW + gap);
+        const cy = gridTop + r * (cardH + gap);
+
+        const isSub = item.jenis_barang === "SUBSIDI";
+        const isHabis = item.status_stok === "HABIS";
+        const isBelum = item.status_stok === "BELUM TERSEDIA";
+        const isTerbatas = item.status_stok === "TERBATAS";
+        const validPrice = hasValidHarga(item.harga_jual);
+
+        ctx.save();
+        if (isHabis) ctx.globalAlpha = 0.65;
+
+        ctx.fillStyle = isSub ? "#fffbeb" : "#ffffff";
+        roundRect(ctx, cx, cy, cardW, cardH, 14);
+        ctx.fill();
+
+        ctx.lineWidth = isSub ? 3 : 2;
+        ctx.strokeStyle = isSub ? "#fbbf24" : "#cbd5e1";
+        roundRect(ctx, cx, cy, cardW, cardH, 14);
+        ctx.stroke();
+
+        const pad = cols === 2 ? 16 : (cols === 3 ? 12 : 10);
+        const imgH = Math.max(76, Math.min(180, cardH * 0.34));
+        const imgW = cardW - pad * 2;
+        const imgX = cx + pad;
+        const imgY = cy + pad;
+
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, imgX, imgY, imgW, imgH, 10);
+        ctx.fill();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, imgX, imgY, imgW, imgH, 10);
+        ctx.stroke();
+
+        const loadedImg = await loadProductImageForCanvas(item.foto, isSub);
+        if (loadedImg && loadedImg.width > 0 && loadedImg.height > 0) {
+          const iPad = 8;
+          const ratio = Math.min((imgW - iPad * 2) / loadedImg.width, (imgH - iPad * 2) / loadedImg.height);
+          const dw = loadedImg.width * ratio;
+          const dh = loadedImg.height * ratio;
+          ctx.drawImage(loadedImg, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+        }
+
+        // Badge di atas gambar
+        if (isSub) {
+          ctx.font = "800 15px 'Plus Jakarta Sans', sans-serif";
+          const bw = ctx.measureText("SUBSIDI").width + 16;
+          ctx.fillStyle = "#fbbf24";
+          roundRect(ctx, imgX + 8, imgY + 8, bw, 24, 6);
+          ctx.fill();
+          ctx.fillStyle = "#022c22";
+          ctx.fillText("SUBSIDI", imgX + 16, imgY + 20);
+        }
+        if (isBelum || isTerbatas || isHabis) {
+          const stTxt = isHabis ? "HABIS" : (isBelum ? "BELUM TERSEDIA" : "TERBATAS");
+          ctx.font = "800 14px 'Plus Jakarta Sans', sans-serif";
+          const sw = ctx.measureText(stTxt).width + 14;
+          ctx.fillStyle = isHabis ? "#dc2626" : (isBelum ? "#0284c7" : "#ea580c");
+          roundRect(ctx, imgX + imgW - sw - 8, imgY + 8, sw, 24, 6);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(stTxt, imgX + imgW - sw - 1, imgY + 20);
+        }
+
+        // Nama produk
+        const titleSize = cols === 2 ? 23 : (cols === 3 ? 19 : 16);
+        const titleLineH = titleSize + 5;
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `700 ${titleSize}px 'Plus Jakarta Sans', sans-serif`;
+        const tLines = wrapTextLines(ctx, item.nama_produk, imgW, 2);
+        let textY = imgY + imgH + titleSize + 4;
+        tLines.forEach((line, lIdx) => {
+          ctx.fillText(line, imgX, textY + lIdx * titleLineH);
+        });
+        textY += tLines.length * titleLineH + 6;
+
+        // Harga
+        const priceSize = cols === 2 ? 27 : (cols === 3 ? 22 : 18);
+        if (validPrice) {
+          const pStr = formatRupiah(item.harga_jual);
+          ctx.fillStyle = "#065f46";
+          ctx.font = `800 ${priceSize}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.fillText(pStr, imgX, textY);
+          const pw = ctx.measureText(pStr).width;
+          ctx.fillStyle = "#64748b";
+          ctx.font = `500 ${Math.max(13, priceSize - 8)}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.fillText(" " + (item.satuan || ""), imgX + pw + 4, textY + 2);
+        } else {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = `700 ${priceSize}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.fillText("-", imgX, textY);
+        }
+
+        // Syarat subsidi lengkap (wrap 2-3 baris)
+        if (isSub && item.syarat_penebusan) {
+          const sySize = cols === 2 ? 16 : (cols === 3 ? 14 : 12.5);
+          ctx.fillStyle = "#78350f";
+          ctx.font = `600 ${sySize}px 'Plus Jakarta Sans', sans-serif`;
+          const sLines = wrapTextLines(ctx, "⚠️ " + item.syarat_penebusan, imgW, 3);
+          sLines.forEach((sl, sIdx) => {
+            ctx.fillText(sl, imgX, textY + priceSize + 2 + sIdx * (sySize + 4));
+          });
+        }
+
+        // Status stok di bawah kartu
+        ctx.fillStyle = isHabis ? "#dc2626" : (isBelum ? "#0369a1" : (isTerbatas ? "#ea580c" : "#047857"));
+        ctx.font = `700 ${cols === 4 ? 13 : 15}px 'Plus Jakarta Sans', sans-serif`;
+        ctx.fillText("● " + item.status_stok, imgX, cy + cardH - 16);
+
+        ctx.restore();
+      }
+
+      // Footer
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(52, footerTop);
+      ctx.lineTo(W - 52, footerTop);
+      ctx.stroke();
+
+      if (hasSubsidi) {
+        ctx.fillStyle = "#fffbeb";
+        roundRect(ctx, 52, footerTop + 12, W - 104, 62, 10);
+        ctx.fill();
+        ctx.strokeStyle = "#fcd34d";
+        ctx.lineWidth = 2;
+        roundRect(ctx, 52, footerTop + 12, W - 104, 62, 10);
+        ctx.stroke();
+
+        ctx.fillStyle = "#78350f";
+        ctx.font = "700 17px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("⚠️ KETENTUAN SUBSIDI: Wajib membawa KTP / KK asli sesuai kuota pemerintah yang berlaku.", 68, footerTop + 33);
+        ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Khusus Pupuk Subsidi (Urea & NPK Phonska) hanya dilayani bagi NIK petani yang terdaftar di e-Alokasi Poktan.", 68, footerTop + 57);
+      }
+
+      const bottomTextY = hasSubsidi ? (footerTop + 98) : (footerTop + 26);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "500 18px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("*Harga dan ketersediaan stok dapat berubah sewaktu-waktu mengikuti pasokan gudang.", 52, bottomTextY);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#064e3b";
+      ctx.font = "800 18px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Gerai Ritel KDKMP Selagedang Cibeber", W - 52, bottomTextY);
+      ctx.textAlign = "left";
+
+      const fileName = `Pamflet-HalfA4-KDKMP-Selagedang-${pageIdx + 1}.png`;
+      await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error("Gagal membuat gambar pamflet."));
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          showImagePreviewFallback(blobUrl, fileName);
+          resolve();
+        }, "image/png");
+      });
+    } catch (err) {
+      alert("Gagal membuat gambar pamflet PNG: " + err.message);
+    } finally {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalText;
+    }
   }
 
   // 3. RENDER TEKS BROADCAST WA (BASA SUNDA SOPAN + OTOMATIS SEMUA PRODUK TERSEDIA)
