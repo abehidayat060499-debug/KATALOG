@@ -214,7 +214,7 @@
     <section id="view-story">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
         <div>
-          <h2 class="font-bold text-slate-800 text-sm">Pratinjau Gambar Status / Story WA (Otomatis 5 Item per Slide)</h2>
+          <h2 class="font-bold text-slate-800 text-sm">Pratinjau Gambar Status / Story WA (Compact Row • Maks. 8 Item per Slide)</h2>
           <p class="text-xs text-slate-500">Klik tombol download di bawah masing-masing slide untuk menyimpan gambar HD (1080×1920) siap unggah ke WA.</p>
         </div>
       </div>
@@ -498,7 +498,7 @@
     renderAdminTable();
   }
 
-  // 1. RENDER PRATINJAU STORY WA (5 ITEM PER SLIDE)
+  // 1. RENDER PRATINJAU STORY WA (COMPACT ROW • MAKS. 8 ITEM PER SLIDE)
   function renderStorySlides(items) {
     const container = document.getElementById("storyContainer");
     if (items.length === 0) {
@@ -507,7 +507,7 @@
       return;
     }
 
-    const chunkSize = 5;
+    const chunkSize = 8;
     slideGroups = [];
     for (let i = 0; i < items.length; i += chunkSize) {
       slideGroups.push(items.slice(i, i + chunkSize));
@@ -518,42 +518,35 @@
         const isSub = item.jenis_barang === "SUBSIDI";
         const isHabis = item.status_stok === "HABIS";
         const isBelum = item.status_stok === "BELUM TERSEDIA";
+        const isTerbatas = item.status_stok === "TERBATAS";
         const validPrice = hasValidHarga(item.harga_jual);
         const imgSrc = item.foto || getPlaceholderSvg(isSub);
-        const hasBadges = isSub || item.status_stok === 'TERBATAS' || isBelum || isHabis;
 
         return `
-          <div class="bg-white rounded-xl p-2.5 shadow-sm border ${isSub ? 'border-amber-400' : 'border-slate-200'} flex gap-2.5 items-center relative ${isHabis ? 'opacity-65' : ''}">
-            <div class="story-img-wrap">
+          <div class="bg-white rounded-lg p-1.5 shadow-sm border ${isSub ? 'border-amber-400' : 'border-slate-200'} flex gap-2 items-center ${isHabis ? 'opacity-65' : ''}">
+            <div class="story-img-wrap" style="width:44px;height:44px;border-radius:7px;padding:2px;">
               <img src="${imgSrc}" crossorigin="anonymous" onerror="handleImgError(this, ${isSub})" alt="${escapeHtml(item.nama_produk)}">
             </div>
             <div class="flex-1 min-w-0">
-              ${hasBadges ? `
-                <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                  ${isSub ? `<span class="badge-pill bg-amber-400 text-emerald-950 text-[9px] font-extrabold">SUBSIDI</span>` : ''}
-                  ${item.status_stok === 'TERBATAS' ? `<span class="badge-pill bg-orange-100 text-orange-700 text-[9px] font-bold">STOK TERBATAS</span>` : ''}
-                  ${isBelum ? `<span class="badge-pill bg-sky-100 text-sky-800 text-[9px] font-bold">BELUM TERSEDIA</span>` : ''}
-                  ${isHabis ? `<span class="badge-pill bg-red-600 text-white text-[9px] font-bold">HABIS</span>` : ''}
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="font-bold text-slate-900 text-[10.5px] leading-tight break-words">${escapeHtml(item.nama_produk)}</div>
+                <div class="text-right shrink-0 leading-tight">
+                  ${validPrice ? `
+                    <span class="font-extrabold text-emerald-800 text-[11px]">${formatRupiah(item.harga_jual)}</span>
+                    <span class="text-[8.5px] text-slate-500">${escapeHtml(item.satuan)}</span>
+                  ` : `
+                    <span class="font-bold text-slate-400 text-[11px]">-</span>
+                  `}
                 </div>
-              ` : ''}
-
-              <div class="product-title-story">${escapeHtml(item.nama_produk)}</div>
-
-              <div class="flex items-baseline gap-1.5 mt-1">
-                ${validPrice ? `
-                  <span class="font-extrabold text-emerald-800 text-sm leading-normal">${formatRupiah(item.harga_jual)}</span>
-                  <span class="text-[10px] text-slate-500 leading-normal">${escapeHtml(item.satuan)}</span>
-                  ${hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual) ? `<span class="text-[10px] text-slate-400 line-through leading-normal">${formatRupiah(item.harga_normal)}</span>` : ''}
-                ` : `
-                  <span class="font-bold text-slate-400 text-sm leading-normal">-</span>
-                `}
               </div>
 
-              ${isSub && item.syarat_penebusan ? `
-                <div class="syarat-box text-[9px] font-semibold text-amber-900 bg-amber-50 border border-amber-200">
-                  ⚠️ ${escapeHtml(item.syarat_penebusan)}
-                </div>
-              ` : ''}
+              <div class="flex items-center gap-1 flex-wrap mt-0.5 leading-none">
+                ${isSub ? `<span class="px-1 py-0.5 rounded bg-amber-400 text-emerald-950 text-[7.5px] font-extrabold">SUBSIDI</span>` : ''}
+                ${isBelum ? `<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-800 text-[7.5px] font-bold">BELUM TERSEDIA</span>` : ''}
+                ${isTerbatas ? `<span class="px-1 py-0.5 rounded bg-orange-100 text-orange-700 text-[7.5px] font-bold">TERBATAS</span>` : ''}
+                ${isHabis ? `<span class="px-1 py-0.5 rounded bg-red-600 text-white text-[7.5px] font-bold">HABIS</span>` : ''}
+                ${isSub && item.syarat_penebusan ? `<span class="text-[8px] font-semibold text-amber-900 truncate">⚠️ ${escapeHtml(item.syarat_penebusan)}</span>` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -561,28 +554,27 @@
 
       return `
         <div class="flex flex-col items-center">
-          <div class="story-canvas rounded-2xl p-4 flex flex-col justify-between">
+          <div class="story-canvas rounded-2xl p-3 flex flex-col justify-between">
             <div>
-              <div class="flex justify-between items-start text-white mb-3 gap-2">
+              <div class="flex justify-between items-start text-white mb-2 gap-2">
                 <div>
-                  <span class="badge-pill bg-amber-400 text-emerald-950 text-[9px] font-extrabold uppercase">Update Harga &amp; Stok</span>
-                  <h3 class="font-extrabold text-base mt-1.5 leading-snug">KDKMP SELAGEDANG</h3>
-                  <p class="text-[10px] text-emerald-100 leading-snug mt-0.5">Buka Senin-Jumat • 08.00–16.45 WIB</p>
+                  <span class="badge-pill bg-amber-400 text-emerald-950 text-[8.5px] font-extrabold uppercase">Update Harga &amp; Stok</span>
+                  <h3 class="font-extrabold text-sm mt-1 leading-snug">KDKMP SELAGEDANG</h3>
+                  <p class="text-[9.5px] text-emerald-100 leading-snug">Buka Senin-Jumat • 08.00–16.45 WIB</p>
                 </div>
-                <span class="badge-pill bg-white/15 text-white text-[10px] font-bold shrink-0">
+                <span class="badge-pill bg-white/15 text-white text-[9.5px] font-bold shrink-0">
                   Hal ${idx + 1}/${slideGroups.length}
                 </span>
               </div>
 
-              <div class="space-y-2.5 mt-2">
+              <div class="space-y-1.5 mt-1">
                 ${cardsHtml}
               </div>
             </div>
 
-            <div class="text-center pt-2.5 border-t border-slate-200 mt-3">
-              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Melayani Dengan Sepenuh Hati</p>
-              <p class="text-[10px] font-bold text-emerald-900 leading-snug">Belanja ? Ya di KOPDES</p>
-              <p class="text-[9px] text-slate-500 leading-snug mt-0.5">${getTodayIndo()}</p>
+            <div class="text-center pt-1.5 border-t border-slate-200 mt-2">
+              <p class="text-[9.5px] font-bold text-emerald-900 leading-snug">Melayani Dengan Sepenuh Hati • Belanja ? Ya di KOPDES</p>
+              <p class="text-[8.5px] text-slate-500 leading-snug">${getTodayIndo()}</p>
             </div>
           </div>
 
@@ -717,16 +709,16 @@
       ctx.fillText(halText, W - 48 - halW + 22, 76);
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 48px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("KDKMP SELAGEDANG", 48, 148);
+      ctx.font = "800 44px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("KDKMP SELAGEDANG", 48, 140);
 
       ctx.fillStyle = "#d1fae5";
-      ctx.font = "500 26px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText("Buka Senin-Jumat • 08.00–16.45 WIB", 48, 198);
+      ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Buka Senin-Jumat • 08.00–16.45 WIB", 48, 184);
 
-      const startY = 250;
-      const cardGap = 24;
-      const cardH = 285;
+      const startY = 222;
+      const cardGap = 14;
+      const cardH = 182;
 
       for (let i = 0; i < group.length; i++) {
         const item = group[i];
@@ -740,32 +732,32 @@
         ctx.save();
         if (isHabis) ctx.globalAlpha = 0.68;
 
-        ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 6;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.06)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
         ctx.fillStyle = "#ffffff";
-        roundRect(ctx, 48, cy, W - 96, cardH, 24);
+        roundRect(ctx, 48, cy, W - 96, cardH, 18);
         ctx.fill();
 
         ctx.shadowColor = "transparent";
-        ctx.lineWidth = isSub ? 4 : 2;
+        ctx.lineWidth = isSub ? 3 : 1.5;
         ctx.strokeStyle = isSub ? "#fbbf24" : "#e2e8f0";
-        roundRect(ctx, 48, cy, W - 96, cardH, 24);
+        roundRect(ctx, 48, cy, W - 96, cardH, 18);
         ctx.stroke();
 
-        const imgBoxSize = 186;
-        const imgBoxX = 76;
+        const imgBoxSize = 138;
+        const imgBoxX = 68;
         const imgBoxY = cy + (cardH - imgBoxSize) / 2;
         ctx.fillStyle = "#ffffff";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.strokeStyle = "#e2e8f0";
-        roundRect(ctx, imgBoxX, imgBoxY, imgBoxSize, imgBoxSize, 18);
+        roundRect(ctx, imgBoxX, imgBoxY, imgBoxSize, imgBoxSize, 14);
         ctx.fill();
         ctx.stroke();
 
         const loadedImg = await loadProductImageForCanvas(item.foto, isSub);
         if (loadedImg && loadedImg.width > 0 && loadedImg.height > 0) {
-          const pad = 14;
+          const pad = 10;
           const avail = imgBoxSize - pad * 2;
           const ratio = Math.min(avail / loadedImg.width, avail / loadedImg.height);
           const drawW = loadedImg.width * ratio;
@@ -775,124 +767,114 @@
           ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
         }
 
-        const textX = imgBoxX + imgBoxSize + 28;
-        const maxTextW = W - 48 - 28 - textX;
-        let curY = cy + 36;
+        const textX = imgBoxX + imgBoxSize + 22;
+        const rightEdge = W - 68;
+        const maxTextW = rightEdge - textX;
 
-        let badgeX = textX;
-        let hasBadge = false;
-
-        if (isSub) {
-          hasBadge = true;
-          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
-          const bText = "SUBSIDI";
-          const bw = ctx.measureText(bText).width + 28;
-          ctx.fillStyle = "#fbbf24";
-          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
-          ctx.fill();
-          ctx.fillStyle = "#022c22";
-          ctx.fillText(bText, badgeX + 14, curY + 2);
-          badgeX += bw + 12;
-        }
-
-        if (isTerbatas) {
-          hasBadge = true;
-          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
-          const bText = "STOK TERBATAS";
-          const bw = ctx.measureText(bText).width + 28;
-          ctx.fillStyle = "#ffedd5";
-          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
-          ctx.fill();
-          ctx.fillStyle = "#c2410c";
-          ctx.fillText(bText, badgeX + 14, curY + 2);
-          badgeX += bw + 12;
-        }
-
-        if (isBelum) {
-          hasBadge = true;
-          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
-          const bText = "BELUM TERSEDIA";
-          const bw = ctx.measureText(bText).width + 28;
-          ctx.fillStyle = "#e0f2fe";
-          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
-          ctx.fill();
-          ctx.fillStyle = "#075985";
-          ctx.fillText(bText, badgeX + 14, curY + 2);
-          badgeX += bw + 12;
-        }
-
-        if (isHabis) {
-          hasBadge = true;
-          ctx.font = "800 22px 'Plus Jakarta Sans', sans-serif";
-          const bText = "STOK HABIS";
-          const bw = ctx.measureText(bText).width + 28;
-          ctx.fillStyle = "#dc2626";
-          roundRect(ctx, badgeX, curY - 16, bw, 36, 8);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.fillText(bText, badgeX + 14, curY + 2);
-        }
-
-        if (hasBadge) {
-          curY += 44;
-        } else {
-          curY += 16;
-        }
-
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "700 32px 'Plus Jakarta Sans', sans-serif";
-        const titleLines = wrapTextLines(ctx, item.nama_produk, maxTextW, 2);
-        titleLines.forEach((line, lIdx) => {
-          ctx.fillText(line, textX, curY + lIdx * 40);
-        });
-        curY += titleLines.length * 40 + 14;
-
+        // Top row: Nama Produk (kiri) + Harga/Satuan (kanan)
+        const topLineY = cy + 36;
+        let priceStr = "-";
+        let satuanStr = "";
         if (validPrice) {
-          const hargaStr = formatRupiah(item.harga_jual);
+          priceStr = formatRupiah(item.harga_jual);
+          satuanStr = item.satuan ? " " + item.satuan : "";
+        }
+
+        ctx.font = "800 31px 'Plus Jakarta Sans', sans-serif";
+        const hargaW = ctx.measureText(priceStr).width;
+        ctx.font = "600 21px 'Plus Jakarta Sans', sans-serif";
+        const satuanW = satuanStr ? ctx.measureText(satuanStr).width : 0;
+        const rightPriceBlockW = hargaW + satuanW + 12;
+
+        // Draw price on right
+        if (validPrice) {
           ctx.fillStyle = "#065f46";
-          ctx.font = "800 40px 'Plus Jakarta Sans', sans-serif";
-          ctx.fillText(hargaStr, textX, curY);
-          const hargaW = ctx.measureText(hargaStr).width;
+          ctx.font = "800 31px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(priceStr, rightEdge - rightPriceBlockW + 12, topLineY);
 
-          ctx.fillStyle = "#64748b";
-          ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
-          const satuanStr = " " + (item.satuan || "");
-          ctx.fillText(satuanStr, textX + hargaW + 6, curY + 3);
-          const satuanW = ctx.measureText(satuanStr).width;
-
-          if (hasValidHarga(item.harga_normal) && Number(item.harga_normal) > Number(item.harga_jual)) {
-            const coretStr = formatRupiah(item.harga_normal);
-            ctx.fillStyle = "#94a3b8";
-            ctx.font = "500 24px 'Plus Jakarta Sans', sans-serif";
-            const cxCoret = textX + hargaW + satuanW + 22;
-            ctx.fillText(coretStr, cxCoret, curY + 3);
-            const cw = ctx.measureText(coretStr).width;
-            ctx.strokeStyle = "#94a3b8";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(cxCoret, curY + 3);
-            ctx.lineTo(cxCoret + cw, curY + 3);
-            ctx.stroke();
+          if (satuanStr) {
+            ctx.fillStyle = "#64748b";
+            ctx.font = "600 21px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillText(satuanStr, rightEdge - satuanW, topLineY + 2);
           }
         } else {
           ctx.fillStyle = "#94a3b8";
-          ctx.font = "700 36px 'Plus Jakarta Sans', sans-serif";
-          ctx.fillText("-", textX, curY);
+          ctx.font = "700 30px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText("-", rightEdge - 18, topLineY);
+        }
+
+        // Draw product title on left
+        const titleMaxW = Math.max(180, maxTextW - rightPriceBlockW - 8);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+        const titleLines = wrapTextLines(ctx, item.nama_produk, titleMaxW, 2);
+        titleLines.forEach((line, lIdx) => {
+          ctx.fillText(line, textX, topLineY + lIdx * 31);
+        });
+
+        // Bottom row: Badges + Syarat subsidi
+        const metaY = cy + 124;
+        let badgeX = textX;
+
+        if (isSub) {
+          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          const bText = "SUBSIDI";
+          const bw = ctx.measureText(bText).width + 20;
+          ctx.fillStyle = "#fbbf24";
+          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          ctx.fill();
+          ctx.fillStyle = "#022c22";
+          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          badgeX += bw + 8;
+        }
+
+        if (isBelum) {
+          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          const bText = "BELUM TERSEDIA";
+          const bw = ctx.measureText(bText).width + 20;
+          ctx.fillStyle = "#e0f2fe";
+          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          ctx.fill();
+          ctx.fillStyle = "#075985";
+          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          badgeX += bw + 8;
+        }
+
+        if (isTerbatas) {
+          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          const bText = "TERBATAS";
+          const bw = ctx.measureText(bText).width + 20;
+          ctx.fillStyle = "#ffedd5";
+          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          ctx.fill();
+          ctx.fillStyle = "#c2410c";
+          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          badgeX += bw + 8;
+        }
+
+        if (isHabis) {
+          ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          const bText = "HABIS";
+          const bw = ctx.measureText(bText).width + 20;
+          ctx.fillStyle = "#dc2626";
+          roundRect(ctx, badgeX, metaY - 13, bw, 28, 6);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(bText, badgeX + 10, metaY + 1);
+          badgeX += bw + 8;
         }
 
         if (isSub && item.syarat_penebusan) {
-          curY += 42;
-          ctx.fillStyle = "#fffbeb";
-          ctx.strokeStyle = "#fde68a";
-          ctx.lineWidth = 2;
-          roundRect(ctx, textX, curY - 14, maxTextW, 40, 10);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = "#78350f";
-          ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
-          const syaratText = "⚠️ " + item.syarat_penebusan;
-          ctx.fillText(syaratText, textX + 12, curY + 6, maxTextW - 24);
+          const availSyaratW = rightEdge - badgeX;
+          if (availSyaratW > 90) {
+            ctx.fillStyle = "#78350f";
+            ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillText("⚠️ " + item.syarat_penebusan, badgeX, metaY + 1, availSyaratW);
+          } else {
+            ctx.fillStyle = "#78350f";
+            ctx.font = "600 17px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillText("⚠️ " + item.syarat_penebusan, textX, metaY + 30, maxTextW);
+          }
         }
 
         ctx.restore();
