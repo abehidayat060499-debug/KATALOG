@@ -194,7 +194,7 @@
     <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 mb-5 flex flex-wrap items-center justify-between gap-3 no-print">
       <div class="flex flex-wrap items-center gap-2">
         <select id="filterKategori" onchange="renderAll()" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
-          <option value="ALL">Semua Kategori</option>
+          <option value="ALL">Semua Kelompok</option>
         </select>
 
         <select id="filterJenis" onchange="renderAll()" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-600">
@@ -313,6 +313,27 @@
           </div>
         </div>
 
+        <!-- PENGATURAN URUTAN KELOMPOK PRODUK (FLEKSIBEL DARI GOOGLE SHEETS) -->
+        <details class="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4">
+          <summary class="text-[11px] font-extrabold text-slate-800 cursor-pointer flex items-center justify-between">
+            <span>📑 Atur Urutan &amp; Tambah Kelompok Produk (Untuk Cetak/PNG Berurutan)</span>
+            <span class="text-[10px] text-emerald-700 font-bold">Klik untuk kelola ▾</span>
+          </summary>
+          <div class="mt-2.5 pt-2.5 border-t border-slate-200 space-y-2">
+            <p class="text-[10px] text-slate-500">Produk akan diurutkan otomatis mengikuti nomor urut kelompok di bawah ini (mengalir berurutan tanpa loncat baris). Kelompok baru bisa ditambah kapan saja tanpa ubah kode.</p>
+            <div id="kelompokOrderList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+            <div class="flex gap-2 pt-1">
+              <input type="text" id="newKelompokName" placeholder="Nama kelompok baru (misal: OBAT / ATK)" class="flex-1 text-xs border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 uppercase">
+              <button type="button" onclick="addKelompokItem()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer shrink-0">
+                + Tambah
+              </button>
+              <button type="button" onclick="saveKelompokOrder()" id="btnSaveKelompok" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg cursor-pointer shrink-0">
+                💾 Simpan Urutan
+              </button>
+            </div>
+          </div>
+        </details>
+
         <form id="produkForm" onsubmit="submitProduk(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4 space-y-3">
           <input type="hidden" id="f_id">
 
@@ -322,14 +343,9 @@
               <input type="text" id="f_nama" required placeholder="Contoh: Beras SPHP Bulog 5kg" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori / Supplier (Internal Filter) *</label>
-              <input type="text" id="f_kategori" required list="kategoriSuggestions" placeholder="Contoh: Sembako Subsidi / Gonusa / ID Food" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
-              <datalist id="kategoriSuggestions">
-                <option value="Sembako Subsidi">
-                <option value="Pupuk Subsidi">
-                <option value="Sembako Reguler">
-                <option value="Kebutuhan Harian">
-              </datalist>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Kelompok Produk (Urutan Cetak & Filter) *</label>
+              <input type="text" id="f_kategori" required list="kategoriSuggestions" placeholder="Pilih atau ketik kelompok (misal: BUMBU, KOPI & TEH)" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+              <datalist id="kategoriSuggestions"></datalist>
             </div>
           </div>
 
@@ -420,6 +436,35 @@
   let slideGroups = [];
   let verifiedPin = "";
   let storeSchedule = "Senin–Jumat • 08.00–16.45 WIB";
+  let kelompokOrderList = [
+    "SUBSIDI",
+    "BUMBU",
+    "MASAK",
+    "MIE & KERING",
+    "KOPI & TEH",
+    "MINUMAN",
+    "CAMILAN",
+    "KEBERSIHAN",
+    "MANDI"
+  ];
+
+  function getKelompokRank(namaKelompok) {
+    const norm = String(namaKelompok || "").trim().toUpperCase();
+    const idx = kelompokOrderList.findIndex(k => String(k).trim().toUpperCase() === norm);
+    return idx >= 0 ? idx : 9999;
+  }
+
+  function sortProductsByKelompok(list) {
+    return [...list].sort((a, b) => {
+      const rankA = getKelompokRank(a.kategori);
+      const rankB = getKelompokRank(b.kategori);
+      if (rankA !== rankB) return rankA - rankB;
+      const katA = String(a.kategori || "").trim().toUpperCase();
+      const katB = String(b.kategori || "").trim().toUpperCase();
+      if (katA !== katB) return katA.localeCompare(katB, "id");
+      return 0; // pertahankan urutan baris asli di dalam kelompok yang sama
+    });
+  }
 
   function updateScheduleUI() {
     const topSub = document.getElementById("topHeaderSub");
@@ -492,7 +537,13 @@
         if (json.jadwal_buka && String(json.jadwal_buka).trim()) {
           storeSchedule = String(json.jadwal_buka).trim();
         }
+        if (Array.isArray(json.kelompok_order) && json.kelompok_order.length > 0) {
+          kelompokOrderList = json.kelompok_order
+            .map(k => String(k || "").trim().toUpperCase())
+            .filter(Boolean);
+        }
         updateScheduleUI();
+        renderKelompokManager();
         const seenIds = new Set();
         allProducts = (json.data || []).map((item, idx) => {
           let uid = String(item.id || "").trim();
@@ -520,9 +571,31 @@
 
   function populateCategoryDropdown() {
     const select = document.getElementById("filterKategori");
-    const categories = [...new Set(allProducts.map(p => p.kategori).filter(Boolean))];
-    select.innerHTML = `<option value="ALL">Semua Kategori (${categories.length})</option>` +
+    const prevVal = select.value;
+    const rawCats = [...new Set([
+      ...kelompokOrderList,
+      ...allProducts.map(p => String(p.kategori || "").trim()).filter(Boolean)
+    ])];
+
+    // Urutkan pilihan filter mengikuti urutan kelompok di PENGATURAN
+    const categories = rawCats.sort((a, b) => {
+      const rA = getKelompokRank(a);
+      const rB = getKelompokRank(b);
+      if (rA !== rB) return rA - rB;
+      return a.localeCompare(b, "id");
+    });
+
+    select.innerHTML = `<option value="ALL">Semua Kelompok (${categories.length})</option>` +
       categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+    if (prevVal && [...select.options].some(o => o.value === prevVal)) {
+      select.value = prevVal;
+    }
+
+    const datalist = document.getElementById("kategoriSuggestions");
+    if (datalist) {
+      datalist.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">`).join("");
+    }
   }
 
   function getFilteredProducts() {
@@ -530,13 +603,15 @@
     const jenis = document.getElementById("filterJenis").value;
     const hideHabis = document.getElementById("hideHabis").checked;
 
-    return allProducts.filter(item => {
+    const filtered = allProducts.filter(item => {
       if (item.tampilkan !== "YA") return false;
-      if (kat !== "ALL" && item.kategori !== kat) return false;
+      if (kat !== "ALL" && String(item.kategori || "").trim().toUpperCase() !== kat.toUpperCase()) return false;
       if (jenis !== "ALL" && item.jenis_barang !== jenis) return false;
       if (hideHabis && item.status_stok === "HABIS") return false;
       return true;
     });
+
+    return sortProductsByKelompok(filtered);
   }
 
   function renderAll() {
@@ -1620,6 +1695,78 @@
   function toggleSyaratField() {
     const jenis = document.getElementById("f_jenis").value;
     document.getElementById("syaratWrapper").classList.toggle("hidden", jenis !== "SUBSIDI");
+  }
+
+  function renderKelompokManager() {
+    const box = document.getElementById("kelompokOrderList");
+    if (!box) return;
+    box.innerHTML = kelompokOrderList.map((nama, idx) => `
+      <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px] flex items-center justify-center shrink-0">${idx + 1}</span>
+          <span class="font-bold text-slate-800 truncate">${escapeHtml(nama)}</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="moveKelompok(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-[10px] font-bold cursor-pointer">▲</button>
+          <button type="button" onclick="moveKelompok(${idx}, 1)" ${idx === kelompokOrderList.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-[10px] font-bold cursor-pointer">▼</button>
+          <button type="button" onclick="removeKelompok(${idx})" class="px-1.5 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function moveKelompok(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= kelompokOrderList.length) return;
+    const temp = kelompokOrderList[idx];
+    kelompokOrderList[idx] = kelompokOrderList[target];
+    kelompokOrderList[target] = temp;
+    renderKelompokManager();
+  }
+
+  function addKelompokItem() {
+    const input = document.getElementById("newKelompokName");
+    const val = String(input.value || "").trim().toUpperCase();
+    if (!val) return alert("Masukkan nama kelompok baru terlebih dahulu.");
+    if (kelompokOrderList.some(k => k.toUpperCase() === val)) {
+      return alert("Kelompok tersebut sudah ada di daftar.");
+    }
+    kelompokOrderList.push(val);
+    input.value = "";
+    renderKelompokManager();
+  }
+
+  function removeKelompok(idx) {
+    const nama = kelompokOrderList[idx];
+    if (!confirm(`Hapus "${nama}" dari daftar urutan kelompok? (Produk dengan kelompok ini tetap aman di sheet KATALOG)`)) return;
+    kelompokOrderList.splice(idx, 1);
+    renderKelompokManager();
+  }
+
+  async function saveKelompokOrder() {
+    const btn = document.getElementById("btnSaveKelompok");
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "SAVE_KELOMPOK", pin: verifiedPin, kelompok_order: kelompokOrderList })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        populateCategoryDropdown();
+        renderAll();
+        alert(json.message || "Urutan kelompok berhasil disimpan ke Google Sheets!");
+      } else {
+        alert("Gagal menyimpan urutan kelompok: " + json.message);
+      }
+    } catch (err) {
+      alert("Error saat menyimpan urutan kelompok: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "💾 Simpan Urutan";
+    }
   }
 
   async function saveJadwalBuka() {
